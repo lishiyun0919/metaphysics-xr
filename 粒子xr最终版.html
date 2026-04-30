@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metaphysics · AI Particle XR</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;overflow:hidden;font-family:'Courier New',monospace}
+#c{display:block;position:fixed;inset:0}
+
+/* ── API Key overlay ── */
+#key-overlay{
+  position:fixed;inset:0;z-index:100;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(0,0,2,.96);gap:18px;padding:40px}
+#key-overlay h1{
+  font-size:10px;letter-spacing:.40em;text-transform:uppercase;
+  color:rgba(255,255,255,.30);font-weight:400}
+#key-overlay p{
+  font-size:9px;letter-spacing:.18em;color:rgba(255,255,255,.14);
+  text-align:center;line-height:2;max-width:340px}
+#key-input{
+  font-family:'Courier New',monospace;font-size:9px;letter-spacing:.14em;
+  color:rgba(255,255,255,.70);background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.15);
+  padding:12px 18px;width:360px;max-width:90vw;outline:none;
+  transition:border-color .25s}
+#key-input:focus{border-color:rgba(140,80,200,.50)}
+#key-input::placeholder{color:rgba(255,255,255,.18)}
+#key-submit{
+  font-family:'Courier New',monospace;font-size:9px;letter-spacing:.28em;
+  text-transform:uppercase;color:rgba(255,255,255,.50);
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.15);
+  padding:12px 28px;cursor:pointer;transition:all .25s}
+#key-submit:hover{color:rgba(180,140,210,.95);border-color:rgba(140,80,200,.45);background:rgba(100,40,140,.12)}
+#key-error{font-size:8px;letter-spacing:.18em;color:rgba(220,80,80,.70);display:none}
+.key-note{font-size:7px;letter-spacing:.14em;color:rgba(255,255,255,.08);text-align:center;line-height:2}
+.key-note a{color:rgba(140,80,200,.55);text-decoration:none}
+
+/* ── Vignette ── */
+#vig{position:fixed;inset:0;pointer-events:none;z-index:4;
+  background:radial-gradient(ellipse 68% 62% at 50% 50%,
+    transparent 25%,rgba(0,0,2,.55) 68%,rgba(0,0,2,.94) 100%)}
+
+/* ── HUD ── */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;
+  display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:1fr auto;
+  padding:22px 26px;gap:12px}
+#hud.xr-hidden{opacity:0;pointer-events:none}
+.logo-title{font-size:9px;letter-spacing:.38em;text-transform:uppercase;color:rgba(255,255,255,.18)}
+.logo-sub  {font-size:7px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.07)}
+#state-badge{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#state-name{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:rgba(255,255,255,.06);transition:color 1.2s}
+#state-name.active{color:rgba(180,140,210,.75)}
+#ai-label{font-size:7px;letter-spacing:.18em;color:rgba(255,255,255,.0);max-width:200px;text-align:right;line-height:1.5;transition:color .8s}
+#ai-label.active{color:rgba(255,255,255,.18)}
+
+#signal-panel{grid-row:2;grid-column:2;display:flex;flex-direction:column;gap:9px;align-items:flex-end;justify-content:center;pointer-events:all}
+.sig-label{font-size:7px;letter-spacing:.20em;text-transform:uppercase;color:rgba(255,255,255,.12)}
+.sig-bar-wrap{width:80px;height:2px;background:rgba(255,255,255,.06)}
+.sig-bar{height:100%;width:0%;background:rgba(255,255,255,.25);transition:width .12s}
+.sig-val{font-size:7px;letter-spacing:.12em;color:rgba(255,255,255,.10)}
+#ai-dot{width:5px;height:5px;border-radius:50%;background:rgba(140,80,200,.25);margin-top:6px;transition:background .4s}
+#ai-dot.thinking{background:rgba(140,80,200,.9);animation:pulse 1.2s ease-in-out infinite}
+#ai-dot.done{background:rgba(80,200,140,.7)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(140,80,200,.5)}50%{box-shadow:0 0 0 5px rgba(140,80,200,0)}}
+
+#bottom{grid-column:1/3;display:flex;justify-content:space-between;align-items:flex-end}
+#concept-wrap{display:flex;align-items:center;gap:8px;pointer-events:all}
+#concept-label{font-size:7px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.10)}
+#concept-input{font-family:'Courier New',monospace;font-size:8px;letter-spacing:.15em;
+  color:rgba(255,255,255,.45);background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.08);padding:7px 12px;width:180px;outline:none;transition:border-color .25s}
+#concept-input::placeholder{color:rgba(255,255,255,.12)}
+#concept-input:focus{border-color:rgba(140,80,200,.35);color:rgba(255,255,255,.75)}
+#send-btn{font-family:'Courier New',monospace;font-size:7px;letter-spacing:.22em;
+  text-transform:uppercase;color:rgba(255,255,255,.18);background:transparent;
+  border:1px solid rgba(255,255,255,.08);padding:7px 12px;cursor:pointer;transition:all .25s}
+#send-btn:hover{color:rgba(180,140,210,.9);border-color:rgba(140,80,200,.35)}
+#modes{display:flex;gap:5px;pointer-events:all}
+.mbt{font-family:'Courier New',monospace;font-size:7px;letter-spacing:.20em;
+  text-transform:uppercase;color:rgba(255,255,255,.18);background:transparent;
+  border:1px solid rgba(255,255,255,.07);padding:7px 11px;cursor:pointer;transition:all .25s}
+.mbt:hover{color:rgba(255,255,255,.60);border-color:rgba(255,255,255,.20)}
+.mbt.active{color:rgba(180,140,210,.90);border-color:rgba(140,80,200,.40);background:rgba(100,40,140,.10)}
+
+/* ── XR buttons ── */
+#xr-buttons{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);
+  z-index:20;display:flex;gap:10px;transition:opacity .5s}
+#xr-buttons.xr-hidden{opacity:0;pointer-events:none}
+.xr-btn{font-family:'Courier New',monospace;font-size:8px;letter-spacing:.30em;
+  text-transform:uppercase;color:rgba(255,255,255,.45);background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.15);padding:11px 22px;cursor:pointer;transition:all .3s}
+.xr-btn:hover{color:rgba(255,255,255,.90);border-color:rgba(140,80,200,.50);background:rgba(100,40,140,.15)}
+.xr-btn:disabled{opacity:.25;cursor:default}
+
+#reasoning{position:fixed;bottom:68px;left:26px;z-index:11;
+  font-size:7px;letter-spacing:.15em;line-height:1.8;
+  color:rgba(255,255,255,.0);max-width:320px;transition:color 2s;pointer-events:none}
+#reasoning.visible{color:rgba(255,255,255,.14)}
+</style>
+</head>
+<body>
+
+<!-- ── API Key Gate ── -->
+<div id="key-overlay">
+  <h1>Metaphysics · AI Particle XR</h1>
+  <p>需要 Anthropic API Key 来驱动 AI 实时材质系统<br>Key 只存在内存里，不会上传或保存</p>
+  <input id="key-input" type="password" placeholder="sk-ant-api03-…" autocomplete="off" spellcheck="false"/>
+  <button id="key-submit">进入 · Enter</button>
+  <div id="key-error">Key 格式不对，应以 sk-ant- 开头</div>
+  <div class="key-note">
+    获取 Key：<a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>
+    &nbsp;·&nbsp; 不填 Key 也可进入，AI 功能不可用
+  </div>
+  <button id="key-skip" style="font-family:'Courier New',monospace;font-size:7px;letter-spacing:.20em;
+    text-transform:uppercase;color:rgba(255,255,255,.12);background:transparent;border:none;
+    cursor:pointer;padding:4px;margin-top:-8px">跳过，仅粒子模式</button>
+</div>
+
+<canvas id="c"></canvas>
+<div id="vig"></div>
+
+<div id="hud">
+  <div style="grid-column:1/3;display:flex;justify-content:space-between;align-items:flex-start">
+    <div><div class="logo-title">Metaphysics · AI Particle · WebXR</div>
+         <div class="logo-sub">signal → claude → material state → xr</div></div>
+    <div id="state-badge">
+      <div id="state-name">—</div>
+      <div id="ai-label">initializing…</div>
+    </div>
+  </div>
+  <div></div>
+  <div id="signal-panel">
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+      <div class="sig-label">Velocity</div><div class="sig-bar-wrap"><div class="sig-bar" id="bar-vel"></div></div><div class="sig-val" id="val-vel">0.00</div></div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+      <div class="sig-label">Frequency</div><div class="sig-bar-wrap"><div class="sig-bar" id="bar-freq"></div></div><div class="sig-val" id="val-freq">0.00</div></div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+      <div class="sig-label">Chaos</div><div class="sig-bar-wrap"><div class="sig-bar" id="bar-chaos"></div></div><div class="sig-val" id="val-chaos">0.00</div></div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+      <div class="sig-label">Energy</div><div class="sig-bar-wrap"><div class="sig-bar" id="bar-energy"></div></div><div class="sig-val" id="val-energy">0.00</div></div>
+    <div id="ai-dot"></div>
+  </div>
+  <div id="bottom">
+    <div id="concept-wrap">
+      <div id="concept-label">Concept →</div>
+      <input id="concept-input" type="text" placeholder="冰川 · 心跳 · storm…" maxlength="40"/>
+      <button id="send-btn">Send</button>
+    </div>
+    <div id="modes">
+      <button class="mbt active" data-mode="repel">↑ Repel</button>
+      <button class="mbt" data-mode="attract">↓ Attract</button>
+      <button class="mbt" data-mode="vortex">↻ Vortex</button>
+      <button class="mbt" data-mode="breathe">◉ Breathe</button>
+    </div>
+  </div>
+</div>
+
+<div id="xr-buttons">
+  <button class="xr-btn" id="vr-btn">Enter VR</button>
+  <button class="xr-btn" id="ar-btn">Enter AR · Passthrough</button>
+</div>
+<div id="reasoning"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ── API Key gate ─────────────────────────────────────
+let API_KEY = '';
+
+function startApp() {
+  document.getElementById('key-overlay').style.display = 'none';
+  initThree();
+}
+
+document.getElementById('key-submit').addEventListener('click', () => {
+  const val = document.getElementById('key-input').value.trim();
+  if (val && !val.startsWith('sk-ant')) {
+    document.getElementById('key-error').style.display = 'block';
+    return;
+  }
+  API_KEY = val;
+  startApp();
+});
+document.getElementById('key-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('key-submit').click();
+});
+document.getElementById('key-skip').addEventListener('click', () => {
+  API_KEY = '';
+  startApp();
+});
+
+// ═══════════════════════════════════════════════════════
+//  MATERIAL STATES
+// ═══════════════════════════════════════════════════════
+const STATES = {
+  crystalline:{ label:'晶体·Crystalline', pA:[.82,.92,1.0], pB:[1.,1.,1.], pC:[.55,.80,1.0], metallic:.96,glow:.25,turbulence:.20,sizeScale:1.50,cohesion:.85,damp:.972 },
+  liquid:     { label:'液态·Liquid',      pA:[.05,.12,.70], pB:[.65,.82,1.], pC:[.10,.18,.95], metallic:.25,glow:.80,turbulence:.65,sizeScale:.85,cohesion:.50,damp:.948 },
+  plasma:     { label:'等离子·Plasma',    pA:[.60,.02,.05], pB:[1.,.85,.50], pC:[.95,.12,.02], metallic:.05,glow:1.0,turbulence:1.0,sizeScale:.60,cohesion:.18,damp:.920 },
+  magnetic:   { label:'磁场·Magnetic',   pA:[.30,.03,.52], pB:[.92,.72,1.], pC:[.45,.06,.78], metallic:.72,glow:.55,turbulence:.55,sizeScale:1.1,cohesion:.75,damp:.958 },
+  organic:    { label:'有机·Organic',    pA:[.02,.45,.33], pB:[.55,1.,.85], pC:[.04,.68,.52], metallic:.18,glow:.65,turbulence:.42,sizeScale:1.0,cohesion:.60,damp:.955 },
+  void:       { label:'虚空·Void',       pA:[.02,.05,.40], pB:[.58,.72,1.], pC:[.04,.10,.62], metallic:.62,glow:.15,turbulence:.18,sizeScale:1.7,cohesion:.92,damp:.978 },
+  ember:      { label:'余烬·Ember',      pA:[.58,.26,.01], pB:[1.,.92,.55], pC:[.85,.42,.02], metallic:.45,glow:.88,turbulence:.48,sizeScale:.95,cohesion:.55,damp:.945 },
+  frost:      { label:'霜冻·Frost',      pA:[.75,.90,.98], pB:[1.,1.,1.],  pC:[.50,.75,.95], metallic:.80,glow:.40,turbulence:.15,sizeScale:1.3,cohesion:.88,damp:.975 },
+};
+
+const cur={pA:[.30,.03,.52],pB:[.92,.72,1.],pC:[.45,.06,.78],metallic:.72,glow:.55,turbulence:.55,sizeScale:1.1,cohesion:.75,damp:.958};
+let tgt={...cur,pA:[...cur.pA],pB:[...cur.pB],pC:[...cur.pC]};
+const LS=0.018;
+function lerpState(name){const s=STATES[name];if(!s)return;
+  tgt={pA:[...s.pA],pB:[...s.pB],pC:[...s.pC],metallic:s.metallic,glow:s.glow,turbulence:s.turbulence,sizeScale:s.sizeScale,cohesion:s.cohesion,damp:s.damp};
+  const el=document.getElementById('state-name');el.textContent=s.label;el.classList.add('active');}
+function stepLerp(){for(let k=0;k<3;k++){cur.pA[k]+=(tgt.pA[k]-cur.pA[k])*LS;cur.pB[k]+=(tgt.pB[k]-cur.pB[k])*LS;cur.pC[k]+=(tgt.pC[k]-cur.pC[k])*LS;}
+  ['metallic','glow','turbulence','sizeScale','cohesion','damp'].forEach(k=>{cur[k]+=(tgt[k]-cur[k])*LS;});}
+
+// ═══════════════════════════════════════════════════════
+//  ALL THREE.JS CODE — runs only after key gate
+// ═══════════════════════════════════════════════════════
+function initThree() {
+
+// ── Renderer ──────────────────────────────────────────
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setClearColor(0x000002,1);
+renderer.xr.enabled=true;
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(48,window.innerWidth/window.innerHeight,.01,500);
+camera.position.set(0,1.6,0);
+window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+
+const cloudGroup=new THREE.Group();
+cloudGroup.scale.setScalar(0.055);
+cloudGroup.position.set(0,1.45,-2.8);
+scene.add(cloudGroup);
+
+// ── Noise ──────────────────────────────────────────────
+const _p=new Uint8Array(512);
+(()=>{const b=new Uint8Array(256);for(let i=0;i<256;i++)b[i]=i;for(let i=255;i>0;i--){const j=(Math.random()*(i+1))|0;const t=b[i];b[i]=b[j];b[j]=t;}for(let i=0;i<512;i++)_p[i]=b[i&255];})();
+function _g(h,x,y,z){h&=15;const u=h<8?x:y;const v=h<4?y:(h===12||h===14?x:z);return((h&1)?-u:u)+((h&2)?-v:v);}
+function _f(t){return t*t*t*(t*(t*6-15)+10);}
+function _lr(a,b,t){return a+(b-a)*t;}
+function sn(x,y,z){const X=Math.floor(x)&255,Y=Math.floor(y)&255,Z=Math.floor(z)&255;x-=Math.floor(x);y-=Math.floor(y);z-=Math.floor(z);const u=_f(x),v=_f(y),w=_f(z);const A=_p[X]+Y,AA=_p[A]+Z,AB=_p[A+1]+Z,B=_p[X+1]+Y,BA=_p[B]+Z,BB=_p[B+1]+Z;return _lr(_lr(_lr(_g(_p[AA],x,y,z),_g(_p[BA],x-1,y,z),u),_lr(_g(_p[AB],x,y-1,z),_g(_p[BB],x-1,y-1,z),u),v),_lr(_lr(_g(_p[AA+1],x,y,z-1),_g(_p[BA+1],x-1,y,z-1),u),_lr(_g(_p[AB+1],x,y-1,z-1),_g(_p[BB+1],x-1,y-1,z-1),u),v),w);}
+function on(x,y,z,o=3){let v=0,a=1,f=1,m=0;for(let i=0;i<o;i++){v+=sn(x*f,y*f,z*f)*a;m+=a;a*=.5;f*=2.1;}return v/m;}
+function curl(x,y,z,t){const e=.07,t1=t*.055,n=(ax,ay,az)=>on(ax,ay,az+t1,2);const dzy=(n(x,y+e,z+47)-n(x,y-e,z+47))/(2*e),dyz=(n(x+31,y,z+e)-n(x+31,y,z-e))/(2*e);const dxz=(n(x,y+83,z+e)-n(x,y+83,z-e))/(2*e),dzx=(n(x+e,y,z+47)-n(x-e,y,z+47))/(2*e);const dyx=(n(x+e,y+31,z)-n(x-e,y+31,z))/(2*e),dxy=(n(x,y+e,z+83)-n(x,y-e,z+83))/(2*e);return[dzy-dyz,dxz-dzx,dyx-dxy];}
+
+// ── Particles ──────────────────────────────────────────
+const N=11000;
+const pos=new Float32Array(N*3),vel=new Float32Array(N*3),col=new Float32Array(N*3),szBase=new Float32Array(N);
+function randn(){return Math.sqrt(-2*Math.log(Math.random()))*Math.cos(2*Math.PI*Math.random());}
+function rand(lo,hi){return lo+Math.random()*(hi-lo);}
+function initP(){for(let i=0;i<N;i++){const r=Math.pow(Math.random(),.30)*30,th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1);pos[i*3]=r*Math.sin(ph)*Math.cos(th)+randn()*.4;pos[i*3+1]=r*Math.sin(ph)*Math.sin(th)*.70+randn()*.3;pos[i*3+2]=r*Math.cos(ph)*.35+randn()*.2;const sv=rand(.02,.07);vel[i*3]=rand(-sv,sv);vel[i*3+1]=rand(-sv,sv);vel[i*3+2]=rand(-sv*.4,sv*.4);const hv=rand(-.12,.12);col[i*3]=hv;col[i*3+1]=hv*rand(.5,1.5);col[i*3+2]=hv*rand(.5,1.5);szBase[i]=rand(2.5,9.0)*(1-Math.min(.7,(r/30)*.55));}geo.attributes.position.needsUpdate=true;}
+
+const geo=new THREE.BufferGeometry();
+geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+geo.setAttribute('hueVar',new THREE.BufferAttribute(col,3));
+geo.setAttribute('szBase',new THREE.BufferAttribute(szBase,1));
+
+const mat=new THREE.ShaderMaterial({
+  uniforms:{uTime:{value:0},uMetallic:{value:.72},uGlow:{value:.55},uSizeScale:{value:1.1},uPaletteA:{value:new THREE.Vector3(...cur.pA)},uPaletteB:{value:new THREE.Vector3(...cur.pB)},uPaletteC:{value:new THREE.Vector3(...cur.pC)}},
+  vertexShader:`attribute float szBase;attribute vec3 hueVar;uniform float uSizeScale;varying vec3 vHueVar;void main(){vHueVar=hueVar;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_PointSize=szBase*uSizeScale*(260.0/-mv.z);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform float uTime,uMetallic,uGlow;uniform vec3 uPaletteA,uPaletteB,uPaletteC;varying vec3 vHueVar;void main(){vec2 uv=gl_PointCoord-.5;float r=length(uv);if(r>.5)discard;float rSq=4.0*dot(uv,uv);if(rSq>1.0)discard;vec3 nrm=normalize(vec3(uv*2.0,sqrt(max(.0001,1.0-rSq))));vec3 baseCol=clamp(uPaletteA+vHueVar,0.,1.);vec3 L1=normalize(vec3(1.8,2.6,2.1)),L2=normalize(vec3(-1.2,-.5,1.1));vec3 V=vec3(0.,0.,1.),H1=normalize(L1+V);float d1=max(dot(nrm,L1),0.),d2=max(dot(nrm,L2),0.)*.20;float sSharp=pow(max(dot(nrm,H1),0.),110.)*uMetallic;float sSoft=pow(max(dot(nrm,H1),0.),14.)*uMetallic*.12;float fresnel=pow(1.0-dot(nrm,V),2.6);float iriShift=sin(fresnel*5.5+uTime*.7)*.5+.5;vec3 iriCol=mix(uPaletteB,baseCol.zxy*1.4,iriShift*.40);vec3 diffCol=mix(baseCol,iriCol,fresnel*.50*uMetallic);float sss=pow(1.0-rSq,1.8)*uGlow;float dust=(1.0-uMetallic)*smoothstep(.50,.10,r)*.55;vec3 color=diffCol*(d1*.65+d2+.18)+uPaletteB*(sSharp+sSoft)+uPaletteC*sss+uPaletteB*iriShift*fresnel*.12;color=color/(color+.60);color=pow(max(color,0.),vec3(.80));float alpha=smoothstep(.50,.42,r)*(.35+uMetallic*.65)+dust;gl_FragColor=vec4(color,clamp(alpha,0.,1.));}`,
+  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+});
+const pts=new THREE.Points(geo,mat);
+cloudGroup.add(pts);
+initP();
+
+// ── XR controllers ─────────────────────────────────────
+const controllers=[renderer.xr.getController(0),renderer.xr.getController(1)];
+controllers.forEach(c=>{scene.add(c);c.addEventListener('selectstart',()=>{mouseMode='attract';});c.addEventListener('squeezestart',()=>{mouseMode='vortex';});c.addEventListener('selectend',()=>{mouseMode='repel';});c.addEventListener('squeezeend',()=>{mouseMode='repel';});});
+const interaction={x:0,y:0,active:false};
+let ctrlVelRaw=0;
+const _cp=[new THREE.Vector3(),new THREE.Vector3()],_cw=new THREE.Vector3();
+function updateCtrl(){let a=false;controllers.forEach((c,i)=>{if(!c.visible)return;c.getWorldPosition(_cw);const sp=_cw.distanceTo(_cp[i])*60;ctrlVelRaw=Math.max(ctrlVelRaw,Math.min(1,sp/1.5));_cp[i].copy(_cw);const lo=cloudGroup.worldToLocal(_cw.clone());interaction.x=lo.x;interaction.y=lo.y;a=true;});interaction.active=a;ctrlVelRaw*=.88;}
+
+// ── Mouse fallback ─────────────────────────────────────
+const mouse={x:0,y:0,active:false};
+let mouseVelRaw=0,lastMX=0,lastMY=0,mouseMode='repel',inXR=false;
+window.addEventListener('mousemove',e=>{if(inXR)return;const dx=e.clientX-lastMX,dy=e.clientY-lastMY;mouseVelRaw=Math.min(1,Math.sqrt(dx*dx+dy*dy)/28);lastMX=e.clientX;lastMY=e.clientY;mouse.x=(e.clientX/window.innerWidth-.5)*70;mouse.y=-(e.clientY/window.innerHeight-.5)*50;mouse.active=true;});
+window.addEventListener('mouseleave',()=>{mouse.active=false;});
+document.querySelectorAll('.mbt[data-mode]').forEach(b=>{b.addEventListener('click',()=>{mouseMode=b.dataset.mode;document.querySelectorAll('.mbt').forEach(x=>x.classList.remove('active'));b.classList.add('active');});});
+
+// ── XR session management ──────────────────────────────
+function setupXR(btnId,sessionType){
+  const btn=document.getElementById(btnId);
+  const isAR=sessionType==='immersive-ar';
+  if(!navigator.xr){btn.disabled=true;btn.textContent+=' (N/A)';return;}
+  navigator.xr.isSessionSupported(sessionType).then(ok=>{
+    if(!ok){btn.disabled=true;btn.textContent+=' (N/A)';return;}
+    let session=null;
+    btn.onclick=async()=>{
+      if(session){session.end();return;}
+      session=await navigator.xr.requestSession(sessionType,{optionalFeatures:['local-floor','bounded-floor','hand-tracking']});
+      session.addEventListener('end',()=>{session=null;inXR=false;renderer.setClearColor(0x000002,1);document.getElementById('hud').classList.remove('xr-hidden');document.getElementById('vig').style.opacity='1';document.getElementById('xr-buttons').classList.remove('xr-hidden');btn.textContent=isAR?'Enter AR · Passthrough':'Enter VR';});
+      await renderer.xr.setSession(session);
+      inXR=true;
+      if(isAR){renderer.setClearColor(0x000000,0);renderer.setClearAlpha(0);}
+      document.getElementById('hud').classList.add('xr-hidden');
+      document.getElementById('vig').style.opacity='0';
+      document.getElementById('xr-buttons').classList.add('xr-hidden');
+      btn.textContent='Exit '+(isAR?'AR':'VR');
+    };
+  });
+}
+setupXR('vr-btn','immersive-vr');
+setupXR('ar-btn','immersive-ar');
+
+// ── Signals ────────────────────────────────────────────
+const signals={velocity:0,frequency:0,chaos:0,energy:0};
+let synthT=0;
+function updateSignals(){synthT+=.018;const rawV=inXR?ctrlVelRaw:mouseVelRaw;signals.velocity=.85*signals.velocity+.15*rawV;if(!inXR)mouseVelRaw*=.88;signals.frequency=(.5+.5*Math.sin(synthT*1.1))*(.5+.5*Math.sin(synthT*.37));signals.frequency=Math.max(0,Math.min(1,signals.frequency));const nc=on(synthT*.14,.5,.5,2);signals.chaos=Math.max(0,Math.min(1,(nc+1)*.5));let esum=0;for(let i=0;i<200;i++){const ii=(Math.floor(Math.random()*N))*3;esum+=Math.sqrt(vel[ii]*vel[ii]+vel[ii+1]*vel[ii+1]+vel[ii+2]*vel[ii+2]);}signals.energy=.9*signals.energy+.1*Math.min(1,esum/200/.15);if(!inXR){const set=(id,v)=>{document.getElementById('bar-'+id).style.width=(v*100)+'%';document.getElementById('val-'+id).textContent=v.toFixed(2);};set('vel',signals.velocity);set('freq',signals.frequency);set('chaos',signals.chaos);set('energy',signals.energy);}}
+
+// ── AI ─────────────────────────────────────────────────
+let aiCooldown=120,aiPending=false,pendingConcept='';
+document.getElementById('send-btn').addEventListener('click',()=>{pendingConcept=document.getElementById('concept-input').value.trim();aiCooldown=0;});
+document.getElementById('concept-input').addEventListener('keydown',e=>{if(e.key==='Enter'){pendingConcept=e.target.value.trim();aiCooldown=0;}});
+
+async function callAI(){
+  if(aiPending||!API_KEY)return;aiPending=true;
+  const dot=document.getElementById('ai-dot');dot.className='thinking';
+  const concept=pendingConcept||'';pendingConcept='';
+  const stateList=Object.keys(STATES).join(' | ');
+  const prompt=`You are a real-time particle material engine. Analyze these signals and choose a state.\n\nSignals (0–1): velocity:${signals.velocity.toFixed(3)} frequency:${signals.frequency.toFixed(3)} chaos:${signals.chaos.toFixed(3)} energy:${signals.energy.toFixed(3)}\n${concept?`Concept: "${concept}"`:''}Available: ${stateList}\n\nHigh velocity+chaos → plasma/liquid. Low → void/crystalline. High freq → magnetic. Concept overrides. Don't repeat previous state.\nRespond ONLY with JSON: {"state":"<name>","reasoning":"<10 words max>"}`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:120,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    const text=data.content?.find(b=>b.type==='text')?.text||'{}';
+    const parsed=JSON.parse(text.replace(/```json|```/g,'').trim());
+    if(parsed.state&&STATES[parsed.state]){lerpState(parsed.state);const rEl=document.getElementById('reasoning');rEl.textContent='→ '+parsed.reasoning;rEl.classList.add('visible');const lEl=document.getElementById('ai-label');lEl.textContent=parsed.reasoning||'';lEl.classList.add('active');setTimeout(()=>{rEl.classList.remove('visible');},3500);setTimeout(()=>{lEl.classList.remove('active');},6000);}
+    dot.className='done';setTimeout(()=>{dot.className='';},1200);
+  }catch(e){console.warn('AI:',e);dot.className='';}
+  aiPending=false;
+}
+
+// ── Simulation ─────────────────────────────────────────
+const NS=.038,BOUND=34;let simT=0;
+function simulate(){simT++;mat.uniforms.uMetallic.value=cur.metallic;mat.uniforms.uGlow.value=cur.glow;mat.uniforms.uSizeScale.value=cur.sizeScale;mat.uniforms.uPaletteA.value.set(...cur.pA);mat.uniforms.uPaletteB.value.set(...cur.pB);mat.uniforms.uPaletteC.value.set(...cur.pC);mat.uniforms.uTime.value=simT*.011;const NSTR=.008+cur.turbulence*.018,DAMP=cur.damp,COH=cur.cohesion*.00030;const ai=inXR?interaction:mouse;for(let i=0;i<N;i++){const ix=i*3;const px=pos[ix],py=pos[ix+1],pz=pos[ix+2];const[cx,cy,cz]=curl(px*NS,py*NS,pz*NS*.5,simT);vel[ix]+=cx*NSTR;vel[ix+1]+=cy*NSTR;vel[ix+2]+=cz*NSTR*.28;if(ai.active){const dx=px-ai.x,dy=py-ai.y,d2=dx*dx+dy*dy,mr=18;if(d2<mr*mr&&d2>.01){const d=Math.sqrt(d2),fo=(1-d/mr)*(1-d/mr)*.22;if(mouseMode==='repel'){vel[ix]+=dx/d*fo;vel[ix+1]+=dy/d*fo;}else if(mouseMode==='attract'){vel[ix]-=dx/d*fo*.8;vel[ix+1]-=dy/d*fo*.8;}else if(mouseMode==='vortex'){vel[ix]+=-dy/d*fo*1.1;vel[ix+1]+=dx/d*fo*1.1;}else{const p=Math.sin(simT*.09)*fo;vel[ix]+=dx/d*p;vel[ix+1]+=dy/d*p;}}}const dist=Math.sqrt(px*px+py*py+pz*pz)+.001;const pull=Math.max(0,(dist-16)*COH);vel[ix]-=px/dist*pull;vel[ix+1]-=py/dist*pull;vel[ix+2]-=pz/dist*pull*.5;vel[ix]*=DAMP;vel[ix+1]*=DAMP;vel[ix+2]*=DAMP;pos[ix]+=vel[ix];pos[ix+1]+=vel[ix+1];pos[ix+2]+=vel[ix+2];if(Math.abs(pos[ix])>BOUND){pos[ix]=Math.sign(pos[ix])*BOUND;vel[ix]*=-.42;}if(Math.abs(pos[ix+1])>BOUND*.70){pos[ix+1]=Math.sign(pos[ix+1])*BOUND*.70;vel[ix+1]*=-.42;}if(Math.abs(pos[ix+2])>BOUND*.36){pos[ix+2]=Math.sign(pos[ix+2])*BOUND*.36;vel[ix+2]*=-.42;}}geo.attributes.position.needsUpdate=true;}
+
+// ── Render loop ────────────────────────────────────────
+function animate(){updateSignals();stepLerp();simulate();if(inXR)updateCtrl();if(!inXR){const orb=simT*.00042;camera.position.x=Math.sin(orb)*3.2;camera.position.y=1.6+Math.cos(orb*.65)*.8;camera.lookAt(cloudGroup.position);}aiCooldown--;if(aiCooldown<=0&&!aiPending&&API_KEY){aiCooldown=220;callAI();}renderer.render(scene,camera);}
+renderer.setAnimationLoop(animate);
+
+} // end initThree()
+</script>
+</body>
+</html>

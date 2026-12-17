@@ -38,6 +38,35 @@ export function forecast({arm, layoutId, savedA, openedA}) {
     behavior:ranked(prior),
     context:ranked(prior.map((s,i)=>s+(B_IDS[i]===cueTarget ? 1.15 : 0)))});
 }
+// Rule versions. rules-01 is the frozen v0.1 illustration above (unchanged, and still createTrial's
+// default so the v0.1 tests keep their meaning). rules-02 is the researchers' decision of 2026-12-17:
+// same inputs, same behaviour rule, same cue targets; only the guide bonus of the context rule rises
+// from 1.15 to 1.75. Because 1.75 exceeds the largest behaviour score any second-room picture can reach
+// (1 + 0.6 = 1.6), the rules-02 context rule picks the cue target for EVERY first-room input: its top
+// choice depends on arm and layout only (a guide-only rule, MG in docs/02_Study.md), and behaviour moves
+// only its softmax values. Both are handcrafted and uncalibrated.
+export const RULE_PARAMS = Object.freeze({
+  'illustrative-rules-01': Object.freeze({sameSlot: 1, zoom: 0.6, cueBonus: 1.15}),
+  'illustrative-rules-02': Object.freeze({sameSlot: 1, zoom: 0.6, cueBonus: 1.75})
+});
+// Generic form of the illustrative rules. forecastWith('illustrative-rules-01') reproduces forecast()
+// exactly (tests/rules02.test.mjs checks this over every arm, layout and choice).
+export function forecastWith(version) {
+  const params = RULE_PARAMS[version];
+  if (!params) throw new RangeError('Unknown rule version');
+  return function ({arm, layoutId, savedA, openedA}) {
+    const {cueTarget} = forecast({arm, layoutId, savedA, openedA});   // validates the first-room inputs
+    const l = layoutFor(layoutId);
+    const prior = B_IDS.map(b => {
+      const a = l.A[l.B.indexOf(b)];
+      return (a===savedA ? params.sameSlot : 0) + params.zoom*openedA.filter(x=>x===a).length/Math.max(1,openedA.length);
+    });
+    return freeze({version, learned:false, cueTarget,
+      behavior:ranked(prior),
+      context:ranked(prior.map((s,i)=>s+(B_IDS[i]===cueTarget ? params.cueBonus : 0)))});
+  };
+}
+export const forecastRules02 = forecastWith('illustrative-rules-02');
 // Predictor seam (app round 1). A future model replaces `predictor`; it is called exactly once, inside
 // seal(), with a frozen snapshot of first-room inputs only, so it cannot see any room-B action.
 // It must return {version, learned, behavior:{top,p}, context:{top,p}} with tops in B0..B3:

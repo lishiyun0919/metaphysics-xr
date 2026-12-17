@@ -48,8 +48,16 @@
   </section>
 
   <section aria-labelledby="rule-h">
-    <h2 id="rule-h">3 · 规则走查（illustrative-rules-01）</h2>
-    <p class="note">输入只含第一厅：留下的画与各画格的主动放大次数。三组共用同一组输入，便于比较“只看行为”与“加入导览内容”两条规则。softmax 值不是校准概率。</p>
+    <h2 id="rule-h">3 · 规则走查</h2>
+    <p class="note">输入只含第一厅：留下的画与各画格的主动放大次数。三组共用同一组输入，便于比较“只看行为”与“加入导览内容”两条规则。softmax 值不是校准概率。参与者页面当前封存的是 illustrative-rules-02。</p>
+    <form id="rule-pick" class="cond">
+      <label>规则版本
+        <select id="rules">
+          <option value="illustrative-rules-02" selected>illustrative-rules-02 · 导览加分 1.75（当前样机）</option>
+          <option value="illustrative-rules-01">illustrative-rules-01 · 导览加分 1.15（v0.1，对照）</option>
+        </select>
+      </label>
+    </form>
     <form id="walk" class="walk"></form>
     <table class="result" id="result">
       <thead><tr><th>组别</th><th>提示相符目标</th><th>behavior.top</th><th>context.top</th><th>context softmax（B0 · B1 · B2 · B3）</th></tr></thead>

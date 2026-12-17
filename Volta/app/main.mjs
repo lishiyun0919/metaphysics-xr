@@ -4,7 +4,7 @@
 //   cue (createTrial) → room A (startA, inspect*) → confirm = seal() → threshold → enterB() → room B
 //   (silent; pictures painted only now) → confirm = chooseB() → unseal → reveal() → showGuide() → decide()
 // The forecast is never read before trial.reveal(). Room-B actions are never passed to the predictor.
-import {createTrial, layoutFor} from '../core/volta.mjs';
+import {createTrial, layoutFor, forecastRules02} from '../core/volta.mjs';
 import {LEAD, GUIDES, CHOICE, SLOTS} from '../core/stimuli.mjs';
 import {parseCondition, encodeCondition} from './condition.mjs';
 import {UI, BASIS, TILE, APP_VERSION, COPY_VERSION, phrase} from './copy.mjs';
@@ -12,6 +12,10 @@ import {createAtlasScene} from './scene/atlas.mjs';
 import {createVaultView} from './ui/vault.mjs';
 import {createCardTable} from './ui/card.mjs';
 import {createSound} from './ui/sound.mjs';
+
+// The sealed forecast: illustrative-rules-02 (researchers' decision of 2026-12-17; see core/volta.mjs).
+// Its version is written into the record (prediction.version and the forecast_locked event).
+const PREDICTOR = forecastRules02;
 
 // One constant for every arm: the cue is a fixed-length, identical presentation (docs/02_Study.md).
 export const TIMING = Object.freeze({cueMs: 11000, guideDelayMs: 1200, cueFadeMs: 700, lookUpMs: 2400, settleMs: 450,
@@ -152,7 +156,7 @@ function enter() {
 function beginCue() {
   const {arm, layoutId} = S.condition;
   // The trial starts exactly when the cue is presented (docs/03_Engineering.md).
-  S.trial = createTrial({arm, layoutId});
+  S.trial = createTrial({arm, layoutId, predictor: PREDICTOR});
   S.t0 = performance.now();
   S.motionAtCue = reduced();
   vault.setMode('cue');
@@ -440,7 +444,7 @@ function openBasis() {
   const actions = el('div', 'panel-actions');
   actions.append(close);
   d.append(h, note, pair, same, el('h3', '', BASIS.readHead), read, el('h3', '', BASIS.notHead), notRead,
-    el('h3', '', BASIS.howHead), el('p', '', BASIS.how), actions);
+    el('h3', '', BASIS.howHead), el('p', '', BASIS.how(pred.version)), actions);
   d.showModal();
   h.focus({preventScroll: true});
   S.basisViewed = true;

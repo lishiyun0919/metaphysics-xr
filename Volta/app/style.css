@@ -419,6 +419,13 @@ dialog::backdrop { background: rgba(8, 6, 4, .8); }
 .basis-pair figcaption { font-size: 13px; line-height: 1.7; color: var(--paper-dim); }
 .basis-pair figcaption strong { display: block; font-weight: 400; color: var(--paper); font-family: var(--serif); font-size: 15px; }
 .basis .used { color: var(--gold-bright); }
+/* The panel is taller than a 1440×900 or phone screen and scrolls; keep 关闭 in reach instead of below the fold.
+   The panel's own bottom padding moves into the footer so sticky bottom:0 means the same in every engine. */
+.basis[open] { padding-bottom: 0; }
+.basis .panel-actions {
+  position: sticky; bottom: 0; margin: 0 -26px; padding: 28px 26px 22px;
+  background: linear-gradient(rgba(28, 23, 18, 0), #1c1712 24px);   /* text fades above the button, never behind it */
+}
 
 /* ───────────────── errors ───────────────── */
 .error { display: grid; place-content: center; gap: 12px; padding: 40px 24px; text-align: center; }

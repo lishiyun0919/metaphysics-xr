@@ -1,7 +1,7 @@
 # VOLTA　下一次抬头
 ### Did You Predict My Curiosity, or Did You Create It?
 
-**Claude Code 交接包 · 2026 年 12 月 16 日 · v0.1**　｜　**2026 年 12 月 17 日：单人浏览器样机 volta-app-0.1.0 已完成，详见 HANDOFF.md 最新条目**
+**Claude Code 交接包 · 2026 年 12 月 16 日 · v0.1**　｜　**2026 年 12 月 17 日：单人浏览器样机 volta-app-0.2.0，卡片封存规则为 illustrative-rules-02，详见 HANDOFF.md 最新条目**
 
 导览先把人带向一个细节，随后又用这次选择预测他的兴趣。观众打开预测卡，重听那句提示，再决定是否让这次收藏影响下一次推荐。
 
@@ -20,7 +20,7 @@ node --test tests/core.test.mjs
 node scripts/rehearse.mjs
 ```
 
-第一条验证状态约束、八幅素材、96 种布局与 4,608 条选择组合。第二条显示三种提示下相同一组脚本操作的规则输出。行为样例由程序指定，没有受试者。
+第一条验证状态约束、八幅素材、96 种布局与 4,608 条选择组合。第二条显示三种提示下相同一组脚本操作的规则输出，先列 rules-01，再列参与者页面使用的 rules-02。行为样例由程序指定，没有受试者。
 
 浏览器样机：运行 `python3 scripts/serve.py`，打开 `http://127.0.0.1:8765/`。研究者用 `/?arm=STORY&layout=0` 这类链接复现条件，或打开不对参与者显示的 `/app/research.html`。本地服务仅公开 app、core 和 assets 的必要文件。开发过程建议保持私有。扫描预览只供本地核对，勿公开分发原包。
 

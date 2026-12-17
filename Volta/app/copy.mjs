@@ -3,8 +3,8 @@
 // Nothing in this file may name an arm, a hypothesis, a probability or the paper title.
 import {TILES, SLOTS} from '../core/stimuli.mjs';
 
-export const APP_VERSION = 'volta-app-0.1.0';
-export const COPY_VERSION = 'copy-zh-01';
+export const APP_VERSION = 'volta-app-0.2.0';     // 0.2.0: sealed forecast uses illustrative-rules-02
+export const COPY_VERSION = 'copy-zh-02';         // 02: the basis panel explains the rule actually used
 
 export const TILE = Object.freeze(Object.fromEntries(TILES.map(t => [t.id, t])));
 export const slotName = slot => SLOTS[slot];
@@ -105,5 +105,10 @@ export const BASIS = Object.freeze({
   notRead: ['你在第二厅的任何动作。卡片在你进入第二厅之前就封好了。',
     '眼动、身体姿态、声音、身份或设备信息。'],
   howHead: '怎么算',
-  how: '与你留下的画位置相同的第二厅画格加分；你放大得越多的位置，再加一点；“再加上导览”的那条规则，还会给与提示相符的画面加分。最后取分数最高的一幅。',
+  // Must stay true for the rule that sealed the card (prediction.version). A new predictor needs its own
+  // explanation here, and ruleNote above must change if it is ever a learned model.
+  how: version => ({
+    'illustrative-rules-01': '与你留下的画位置相同的第二厅画格加分；你放大得越多的位置，再加一点；“再加上导览”的那条规则，还会给与提示相符的画面加分。最后取分数最高的一幅。',
+    'illustrative-rules-02': '与你留下的画位置相同的第二厅画格加分；你放大得越多的位置，再加一点。“再加上导览”的那条规则，给与提示相符的画面加的分，比你的动作能带来的分都多，所以它总会选中导览指向的那一幅。'
+  })[version] ?? '这张卡片由另一个版本的预测程序封存，它的算法需要另行说明。',
 });

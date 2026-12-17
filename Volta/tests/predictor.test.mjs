@@ -50,7 +50,9 @@ test('A malformed predictor output is rejected and leaves the trial in room A', 
 // Audit of illustrative-rules-01 against the acceptance table. The table expects the context rule to
 // pick B2 (STORY) and B1 (BODY) after "inspect A0, then keep A0" in layout 0. The documented rule
 // gives B0 there, because the same-slot score 1 + 0.6 x 1/1 = 1.6 exceeds the cue bonus 1.15.
-// These assertions pin the CURRENT behaviour so any weight change is a visible, versioned decision.
+// These assertions pin the behaviour of rules-01 so any weight change is a visible, versioned decision.
+// 2026-12-17: the researchers chose illustrative-rules-02 (guide bonus 1.75) for the participant page;
+// it is tested in tests/rules02.test.mjs. These pins stay as the record of rules-01.
 const run = (arm, layoutId, opened, keepA) => forecast({arm, layoutId, savedA: keepA, openedA: opened});
 test('Rule audit: the guide bonus loses to the zoom score on the most compliant path', () => {
   for (const arm of ['SPACE', 'BODY', 'STORY']) {

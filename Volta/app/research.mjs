@@ -1,6 +1,6 @@
 // Researcher page: reproducible condition links, layout preview and a machine walk-through of the
 // illustrative rule. It imports the same core the participant page uses, so nothing is re-implemented.
-import {layoutFor, forecast, B_IDS} from '../core/volta.mjs';
+import {layoutFor, forecastWith, RULE_PARAMS, B_IDS} from '../core/volta.mjs';
 import {ARMS, SLOTS, TILES} from '../core/stimuli.mjs';
 import {conditionLinks} from './condition.mjs';
 import {createAtlasScene} from './scene/atlas.mjs';
@@ -101,6 +101,9 @@ function renderWalkForm() {
 
 function renderWalk() {
   const {layoutId} = current();
+  const version = $('rules').value;
+  const rule = forecastWith(version);
+  const {sameSlot, zoom, cueBonus} = RULE_PARAMS[version];
   const savedA = $('savedA').value;
   const openedA = [];
   for (const i of $('walk').querySelectorAll('input')) {
@@ -111,7 +114,7 @@ function renderWalk() {
   body.replaceChildren();
   const tops = [];
   for (const arm of ARMS) {
-    const p = forecast({arm, layoutId, savedA, openedA});
+    const p = rule({arm, layoutId, savedA, openedA});
     tops.push(p);
     const tr = el('tr');
     tr.append(el('td', '', arm), el('td', '', p.cueTarget), el('td', '', p.behavior.top),
@@ -124,14 +127,19 @@ function renderWalk() {
     const p = tops[i];
     if (p.context.top !== p.behavior.top) return `${arm}：导览加分把答案从 ${p.behavior.top} 改到提示目标 ${p.cueTarget}，两条规则可区分`;
     if (p.context.top === p.cueTarget) return `${arm}：两条规则都给 ${p.cueTarget}，且它就是提示目标，这组输入无法区分“跟随提示”与“同槽延续”`;
-    return `${arm}：导览加分（1.15）没有压过同槽与放大分数，情境规则退化为只看行为的规则（${p.behavior.top}）`;
+    return `${arm}：导览加分（${cueBonus}）没有压过同槽与放大分数，情境规则退化为只看行为的规则（${p.behavior.top}）`;
   });
-  $('audit').textContent = notes.join('；') + '。见 HANDOFF.md 的“规则审计”。';
+  const ceiling = sameSlot + zoom;
+  const scope = cueBonus > ceiling
+    ? `${version}：导览加分 ${cueBonus} 大于任何画格能从动作得到的最高分 ${ceiling}，所以情境规则的首选对任何输入都是提示目标，只由组别和布局决定（首选相当于 docs/02 的 MG），动作只改变 softmax 数值。`
+    : `${version}：导览加分 ${cueBonus} 不超过动作最高分 ${ceiling}，情境规则会被认真看 A0 的行为压过。`;
+  $('audit').textContent = `${scope} ${notes.join('；')}。见 HANDOFF.md 的“规则审计”。`;
 }
 
 function renderAll() { renderLinks(); renderLayout(); renderWalkForm(); renderWalk(); }
 
 $('cond').addEventListener('input', renderAll);
 $('walk').addEventListener('input', renderWalk);
+$('rules').addEventListener('change', renderWalk);
 renderQuick();
 renderAll();

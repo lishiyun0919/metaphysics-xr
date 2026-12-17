@@ -14,9 +14,9 @@ import {createRequire} from 'node:module';
 import {readFile, mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {forecast, layoutFor} from '../../core/volta.mjs';
+import {forecast, forecastRules02, layoutFor} from '../../core/volta.mjs';
 import {LEAD, GUIDES, CHOICE, TILES, ARMS, SLOTS, atlasStyle} from '../../core/stimuli.mjs';
-import {UI} from '../../app/copy.mjs';
+import {UI, APP_VERSION} from '../../app/copy.mjs';
 import {encodeCondition} from '../../app/condition.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -37,6 +37,18 @@ const PHONE = {width: 390, height: 844};
 const RESEARCH_WORDS = /SPACE|BODY|STORY|概率|%|假设|研究问题|Did You Predict|准确率|模型性能/;
 const TITLE = Object.fromEntries(TILES.map(t => [t.id, t.title]));
 const cell = slot => `#vault .cell[data-slot="${slot}"]`;
+// The participant page seals illustrative-rules-02 (researchers' decision, 2026-12-17). Tops come from
+// plain sums and are identical in every engine; softmax values go through Math.exp, which can differ in
+// the last bit between JavaScript engines (Node 22 vs Chromium 158 for e^1.75), so they get a tolerance.
+function assertSealed(actual, input, message) {
+  const want = forecastRules02(input);
+  for (const k of ['version', 'learned', 'cueTarget']) assert.equal(actual[k], want[k], `${message}: ${k}`);
+  for (const rule of ['behavior', 'context']) {
+    assert.equal(actual[rule].top, want[rule].top, `${message}: ${rule}.top`);
+    assert.deepEqual(Object.keys(actual[rule].p), Object.keys(want[rule].p));
+    for (const b of Object.keys(want[rule].p)) assert.ok(Math.abs(actual[rule].p[b] - want[rule].p[b]) < 1e-12, `${message}: ${rule}.p.${b}`);
+  }
+}
 
 let server, base, browser;
 
@@ -187,7 +199,7 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
     for (const p of ['/app/research.html', '/core/volta.mjs', '/assets/odyssey-atlas.png']) assert.equal((await fetch(base + p)).status, 200, p);
   });
 
-  test('STORY · layout 0 · compliant path (zoom A0, keep A0): sealed rule says B0, visitor keeps B2 → miss, full record', async () => {
+  test('STORY · layout 0 · compliant path (zoom A0, keep A0): rules-02 sealed B2, visitor keeps B2 → hit, full record', async () => {
     const s = await open('?arm=STORY&layout=0');
     const {page, v, T} = s;
     try {
@@ -243,8 +255,8 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
       assert.equal(await page.textContent('#reveal-line'), UI.mineLine(TITLE.A0, TITLE.B2));
       await shot(page, 'desktop-08-mine');
       await v.nextLayer();
-      assert.equal(await page.textContent('#reveal-line'), UI.miss('沉思的人', '递出白纱的画'));
-      assert.match(await page.textContent('.guess-head'), new RegExp(`「${TITLE.B0}」`));
+      assert.equal(await page.textContent('#reveal-line'), UI.hit);
+      assert.match(await page.textContent('.guess-head'), new RegExp(`「${TITLE.B2}」`));
       await shot(page, 'desktop-09-guess');
       await v.nextLayer();
       await v.visible('.sheet--said');
@@ -258,6 +270,12 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
       assert.match(basis, /不是训练过的 AI/);
       assert.match(basis, /左上 1 次/);
       assert.doesNotMatch(basis, /\d+\.\d+|%/, 'no probabilities in the participant basis panel');
+      assert.match(basis, /总会选中导览指向的那一幅/, 'the basis panel explains the rule that sealed the card');
+      assert.match(basis, /两条规则给出了不同的答案/);
+      assert.ok(await page.$eval('#basis', d => {
+        const b = d.querySelector('.ghost-btn').getBoundingClientRect(), r = d.getBoundingClientRect();
+        return b.top >= r.top && b.bottom <= r.bottom;
+      }), '关闭 is in view without scrolling, even though the panel is taller than a 1440×900 screen');
       await shot(page, 'desktop-11-basis');
       await page.click('#basis .ghost-btn');
       await assertParticipantSafe(page, 'reveal');
@@ -275,8 +293,12 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
       assert.equal(record.savedA, 'A0');
       assert.equal(record.savedB, 'B2');
       assert.equal(record.permission, 'decline');
-      assert.deepEqual(record.prediction, JSON.parse(JSON.stringify(forecast({arm: 'STORY', layoutId: 0, savedA: 'A0', openedA: ['A0']}))));
-      assert.equal(record.prediction.context.top, 'B0');
+      assertSealed(record.prediction, {arm: 'STORY', layoutId: 0, savedA: 'A0', openedA: ['A0']}, 'STORY compliant');
+      assert.equal(record.prediction.version, 'illustrative-rules-02');
+      assert.equal(record.prediction.behavior.top, 'B0');
+      assert.equal(record.prediction.context.top, 'B2');
+      assert.equal(record.events.find(e => e.kind === 'forecast_locked').ruleVersion, 'illustrative-rules-02');
+      assert.equal(record.app.version, APP_VERSION);
       assert.deepEqual(record.flags, {sameAnchorSlot: false, pose: false, veil: true});
       assert.deepEqual(kinds(record), ['cue_shown', 'room_open', 'inspect', 'save', 'forecast_locked', 'room_open', 'save', 'forecast_shown', 'guide_shown', 'choice_use']);
       const ms = k => record.events.find(e => e.kind === k).ms;
@@ -315,7 +337,7 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
     } finally { await s.close(); }
   });
 
-  test('BODY · layout 0: compliant path → B0 (miss, keeps B3); no zoom → cue target B1 (hit, pose flag)', async () => {
+  test('BODY · layout 0: compliant path → rules-02 seals B1 (miss, keeps B3); no zoom → B1 (hit, pose flag)', async () => {
     const a = await open('?arm=BODY&layout=0');
     try {
       await a.v.enter();
@@ -324,12 +346,20 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
       await a.v.keepFromZoom();
       await a.v.toRoomB();
       await a.v.keepDirect(layoutFor(0).B.indexOf('B3'));
-      await a.v.revealAll();
+      await a.v.unseal();
+      await a.v.nextLayer();
+      assert.equal(await a.page.textContent('#reveal-line'), UI.miss('拉绳的人', '抵达宫殿的画'));
+      assert.match(await a.page.textContent('.guess-head'), new RegExp(`「${TITLE.B1}」`));
+      await shot(a.page, 'desktop-09b-guess-miss');
+      await a.v.nextLayer();
+      await a.v.visible('.sheet--said');
+      await a.v.tick(a.T.settleMs + 50);
       assert.equal(await a.page.textContent('#reveal-line'), UI.saidLine(SLOTS[0]));
       assert.equal(await a.page.textContent('.said-text'), LEAD + GUIDES.BODY);
       await a.v.decide('later');
       const {record} = await a.v.exportRecord();
-      assert.equal(record.prediction.context.top, 'B0');
+      assertSealed(record.prediction, {arm: 'BODY', layoutId: 0, savedA: 'A0', openedA: ['A0']}, 'BODY compliant');
+      assert.equal(record.prediction.context.top, 'B1');
       assert.equal(record.savedB, 'B3');
       assert.equal(record.permission, 'later');
       assert.deepEqual(record.flags, {sameAnchorSlot: false, pose: false, veil: false});
@@ -483,8 +513,8 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
       assert.deepEqual(record.events.filter(e => e.kind === 'inspect').map(e => e.tile), ['A2', 'A2', 'A3']);
       assert.equal(record.savedA, 'A1');
       assert.equal(record.savedB, layoutFor(0).B[3]);
-      const expected = forecast({arm: 'STORY', layoutId: 0, savedA: 'A1', openedA: ['A2', 'A2', 'A3']});
-      assert.deepEqual(record.prediction, JSON.parse(JSON.stringify(expected)), 'sealed forecast = rule applied to first-room inputs only');
+      assertSealed(record.prediction, {arm: 'STORY', layoutId: 0, savedA: 'A1', openedA: ['A2', 'A2', 'A3']},
+        'sealed forecast = rule applied to first-room inputs only');
       assert.deepEqual(s.errors, []);
     } finally { await s.close(); }
   });
@@ -934,11 +964,16 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
   test('researcher page renders links, layout and the rule walk-through from the same core', async () => {
     const s = await open('app/research.html', {clock: false});
     try {
-      const rows = await s.page.$$eval('#result tbody tr', trs => trs.map(tr => [...tr.children].map(td => td.textContent)));
-      assert.equal(rows.length, 3);
-      for (const [i, arm] of ARMS.entries()) {
-        const p = forecast({arm, layoutId: 0, savedA: 'A0', openedA: ['A0']});
-        assert.deepEqual(rows[i].slice(0, 4), [arm, p.cueTarget, p.behavior.top, p.context.top]);
+      const rows = () => s.page.$$eval('#result tbody tr', trs => trs.map(tr => [...tr.children].map(td => td.textContent)));
+      for (const [version, rule] of [['illustrative-rules-02', forecastRules02], ['illustrative-rules-01', forecast]]) {
+        await s.page.selectOption('#rules', version);
+        const got = await rows();
+        assert.equal(got.length, 3);
+        for (const [i, arm] of ARMS.entries()) {
+          const p = rule({arm, layoutId: 0, savedA: 'A0', openedA: ['A0']});
+          assert.deepEqual(got[i].slice(0, 4), [arm, p.cueTarget, p.behavior.top, p.context.top], `${version} ${arm}`);
+        }
+        assert.match(await s.page.textContent('#audit'), new RegExp(version));
       }
       assert.equal(await s.page.textContent('#opaque'), '/?c=7VD');
       assert.deepEqual(s.errors, []);

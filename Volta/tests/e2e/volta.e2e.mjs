@@ -976,6 +976,7 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
         assert.match(await s.page.textContent('#audit'), new RegExp(version));
       }
       assert.equal(await s.page.textContent('#opaque'), '/?c=7VD');
+      assert.equal(await s.page.textContent('#opaque-xr'), '/xr?c=7VD', 'the VR page takes the same condition code');
       assert.deepEqual(s.errors, []);
     } finally { await s.close(); }
   });

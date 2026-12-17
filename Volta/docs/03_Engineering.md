@@ -10,7 +10,7 @@
 | `core/volta.mjs` | 试次状态、预测、匿名演示日志 | 本地可核查的规则。没有模型权重、服务端锁或长期存储 |
 | `tests/core.test.mjs` | Node 内置测试，包含所有 4,608 条组合路径 | 代码覆盖与科研样本无关 |
 | `scripts/rehearse.mjs` | 打印三组固定的机器走查 | 运行结果不得作为人类数据 |
-| `scripts/serve.py` | 仅在 127.0.0.1 服务 app、assets、core 目录 | 入口 app/index.html 待开发。脚本和样式独立文件，不依赖 CDN |
+| `scripts/serve.py` | 默认仅在 127.0.0.1 服务 app、assets、core 目录；`/` 为浏览器页，`/xr` 为 VR 页。`--lan --https` 供同一网络中的 Quest 3 使用（2026-12-17 起） | 脚本和样式独立文件，不依赖 CDN。`--lan` 只在可信网络中临时使用；证书写入已忽略的 private/ |
 
 `atlasStyle(id)` 传给正方形元素的 style 即可。八幅图按 A0 持布、A1 风袋、A2 洞口、A3 白马、B0 沉思、B1 拉绳、B2 白纱、B3 王宫排列。图块内部留约 1% 画框遮盖接缝。不要把坐标槽位固定等同于内容 ID。显示文本通过 textContent 设置。
 
@@ -67,6 +67,38 @@ const record=trial.exportDemo();  // 仅点击导出后才下载
 | 第一厅收藏非 A0，第二厅快速双击确认 | 允许自由选择，只提交一次，预测不重算 |
 | 拒绝、暂缓、允许三种决定，重来并导出 | 收藏与推荐许可分别处理，导出仅在主动触发时发生，下一轮无上轮状态 |
 | 390 × 844、1440 × 900，静音、无声线、键盘 | 无横向溢出，八幅图裁切不串格，隐藏内容不抢焦点 |
+
+## VR 页（Meta Quest 3，2026-12-17 起，volta-xr-0.1.0）
+
+浏览器页之外的第二种呈现媒介，入口 `/xr`。同一个 `core/volta.mjs` 试次、同一套条件码、同一个 illustrative-rules-02 封存时刻，共用 `app/copy.mjs` 中的全部提示、提问和揭晓句。只有介绍操作方式的句子不同（`XR_UI`，`copy-xr-zh-01`）。
+
+| 路径 | 用途 |
+| --- | --- |
+| `app/xr.html`、`app/xr.css` | 进入前和离开后的二维页面：设备检查、进入 VR、暂停与继续、导出 |
+| `app/xr/main.mjs` | VR 中的流程，与 `app/main.mjs` 一一对应 |
+| `app/xr/stage.mjs` | three.js 场景、WebXR 会话、手柄与手部输入、可暂停的时钟、研究者屏幕预览 |
+| `app/xr/layout.mjs` | 纯几何，无 three.js：画面区、各面板、灯台的位置（`xr-layout-01`） |
+| `app/xr/vault3d.mjs`、`app/xr/card3d.mjs`、`app/xr/ui3d.mjs` | 拱顶画面区、灯台上的三层卡片、画布文字与按钮 |
+| `app/xr/record.mjs` | 导出记录：内核记录加 `app.xr` |
+| `app/timing.mjs` | 两页共用的时长（提示 11 s 等），不得分别修改 |
+| `app/vendor/three/` | three.js 0.187.0（MIT）本地副本，只用核心模块，不加载网络脚本 |
+| `tests/vendor/iwer/` | IWER 2.9.2（Meta，MIT），只供测试模拟头显，服务端不提供 |
+
+**空间**　进入时以观众当时的眼睛位置和朝向放置一次房间，之后固定在世界中，没有随头部移动的内容，也没有移动或传送。画面区是一块正对眼睛的正方形面板：中心在正前方仰角 40°、距离 3 m，边长 1.9 m。四格的立体角完全相等（各约 0.086 sr，约 17.6° 见方）。上两格中心仰角 48.4°，下两格 30.3°，需要的抬头程度不同，由 96 种布局在观众之间平衡，不靠几何消除。阅读面板在眼平附近（−15° 至 +15°），距离 1.38–2.6 m，正文约 1.0–1.3°。卡片放在左前下方、可伸手的灯台上（眼下 0.5 m，距 0.64 m，倾斜 30°）。这些数字由 `tests/xr-layout.test.mjs` 固定，改动须同时更新本节和 HANDOFF.md。
+
+**输入**　手柄扳机和手部捏合都作为 WebXR select 处理：按下时指着的目标，松开时仍指着才生效。面板出现或移动后的 450 ms 内忽略选择，与浏览器页相同。没有屏幕时，研究者可用“在屏幕上预览”：拖动鼠标转头，单击选择。
+
+**主动放大**　VR 中的 inspect 是用射线指向一幅画并扣下扳机（或捏合），与浏览器页的点击放大定义相同。不记录头部朝向、注视或停留。Quest 3 没有眼动追踪。
+
+**时钟**　房间里的动画和提示计时只在头显画面可见时前进。观众摘下头显、打开系统菜单或结束会话时暂停，回来后从原处继续，11 秒的提示不会被消耗。试次事件的 `ms` 仍是自提示开始的实际时间，包含暂停，因此每次中断都写入 `app.xr.interruptions`，含阶段与类型（`session-ended`、`visible-blurred`、`hidden`、`preview-exited`）。
+
+**导出**　`app.version` 为 `volta-xr-0.1.0`。`app.xr` 只写会话方式：`medium`（`webxr-immersive-vr` 或 `webxr-preview`）、`layoutVersion`、`referenceSpace`、`inputs`（`controller` / `hand`）、`sessions`、`interruptions`。不写头部、手或手柄姿态，注视或指向方向，悬停或停留时间，设备标识。`app.note` 说明不得与浏览器页或屏幕预览的记录合并。
+
+**连接头显**　WebXR 只在安全上下文中运行：https，或头显本机的 http://localhost。
+- 优先：USB 连接，`python3 scripts/serve.py` 后在电脑上运行 `adb reverse tcp:8765 tcp:8765`，在 Quest 浏览器打开 `http://localhost:8765/xr`。数据不经过网络。
+- 同一 Wi-Fi：`python3 scripts/serve.py --lan --https`，用 openssl 生成自签名证书（30 天，写入 private/），在 Quest 浏览器打开终端显示的 `https://<电脑地址>:8765/xr` 并接受一次证书警告。同一网络中的其他设备也能打开该页，只在可信网络中临时使用。
+
+**测试**　`node --test tests/xr-layout.test.mjs tests/xr-record.test.mjs`（几何、记录、文案）；`node --test tests/e2e/xr.e2e.mjs`（Playwright + Chromium + SwiftShader，IWER 模拟 Quest 3 的头部、两只手柄或两只手）。模拟器中的通过不代表真机上的清晰度、帧率、舒适度和追踪表现。
 
 ## 实景替换清单
 

@@ -1,0 +1,17 @@
+/* VOLTA · VR page (app/xr.html): the flat page around the headset session. Builds on app/style.css. */
+.xr-status { min-height: 1.7em; margin: 0 0 22px; max-width: 30em; font-size: 14px; line-height: 1.7; letter-spacing: .06em; color: var(--paper-dim); }
+.xr-status.is-problem { color: var(--ochre-soft); }
+.xr-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+.xr-wait { display: grid; place-items: center; align-content: center; gap: 18px; min-height: 100vh; min-height: 100dvh; padding: 48px 22px; text-align: center; }
+.xr-wait-title { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(20px, 1.2vw + 13px, 26px); letter-spacing: .12em; }
+.xr-wait-title:focus { outline: none; }
+.xr-wait-body { margin: 0; max-width: 30em; font-size: 15px; line-height: 1.85; color: var(--paper-dim); }
+.xr-wait .after { display: grid; gap: 14px; justify-items: center; max-width: 34em; margin-top: 8px; }
+.xr-wait .after p { margin: 0; font-size: 14px; line-height: 1.85; color: var(--paper-dim); }
+.xr-wait .after .done-line { font-family: var(--serif); font-size: 19px; color: var(--paper); }
+.xr-wait .after .done-line:focus { outline: none; }
+.xr-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; background: #0a0806; }
+.preview-bar { position: fixed; z-index: 5; left: 0; right: 0; top: 0; display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 10px 16px; background: linear-gradient(rgba(10, 8, 6, .82), rgba(10, 8, 6, 0)); pointer-events: none; }
+.preview-bar p { margin: 0; font-size: 12px; letter-spacing: .08em; color: var(--paper-faint); }
+.preview-bar button { pointer-events: auto; }
+.xr-app[data-screen="preview"] #stage { display: none; }

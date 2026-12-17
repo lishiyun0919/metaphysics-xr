@@ -124,3 +124,39 @@ export const BASIS = Object.freeze({
     'illustrative-rules-02': '与你留下的画位置相同的第二厅画格加分；你放大得越多的位置，再加一点。“再加上导览”的那条规则，给与提示相符的画面加的分，比你的动作能带来的分都多，所以它总会选中导览指向的那一幅。'
   })[version] ?? '这张卡片由另一个版本的预测程序封存，它的算法需要另行说明。',
 });
+
+// ───────────────────────── VR page (app/xr.html) ─────────────────────────
+// Same rules as above: nothing here may name an arm, a hypothesis, a probability or the paper title. Every
+// sentence the two pages share (cue, question, reveal lines, permission question) is taken from UI, BASIS or
+// core/stimuli.mjs, never retyped, so the two media cannot drift apart. Only instructions about the medium differ.
+export const XR_COPY_VERSION = 'copy-xr-zh-01';
+export const XR_UI = Object.freeze({
+  kicker: '设计样机 · VR · AI 示意画 · 仅在本机运行',
+  enterVR: '进入 VR',
+  checking: '正在检查这台设备能否进入 VR……',
+  ready: '戴好头显后按“进入 VR”。手柄或双手都可以使用。',
+  unsupported: '这台设备或浏览器不能进入沉浸式 VR。请在 Meta Quest 3 的浏览器中打开这个页面。',
+  insecure: '要进入 VR，这个页面必须通过 https 或本机地址（localhost）打开。请联系现场工作人员。',
+  sessionError: '没能进入 VR，请再试一次。',
+  preview: '在屏幕上预览（研究者检查用）',
+  previewNote: '预览：拖动鼠标转头，单击选择。导出的记录会标明是预览，不与头显体验混用。',
+  previewExit: '退出预览',
+  inVR: '正在头显中体验。',
+  paused: '体验暂停了。',
+  pausedBody: '回到 VR 后会从刚才的地方接着进行，也可以重新开始。',
+  resume: '回到 VR 继续',
+  fineprint: [UI.fineprint[0],
+    '不需要摄像头、麦克风或注册，也不上传任何内容。头部和手的动作只用来显示画面，不会被记录。'],
+
+  startBody: '画在你的前上方。用手柄指向按钮，扣下扳机；也可以用手，捏合拇指和食指。',
+  startGo: '开始',
+  lookHint: '指向任意一幅，扣下扳机，近看。',
+  chooseHint: '指向你想留下的那一幅，扣下扳机。',
+  layerHelp: '指向一层扣下扳机，可以把它移开或叠回；按住扳机可以拖动。',
+  options: '选项',
+  sound: on => `声音：${on ? '开' : '关'}`,
+  motion: on => `减少动态效果：${on ? '开' : '关'}`,
+  leaveVR: '离开 VR',
+  doneVR: '这一轮结束了。现在可以离开 VR，摘下头显。',
+  exportInPage: '导出本地演示记录，要在离开 VR 后的页面上进行。',
+});

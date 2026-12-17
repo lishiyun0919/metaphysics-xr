@@ -12,14 +12,14 @@ import {createAtlasScene} from './scene/atlas.mjs';
 import {createVaultView} from './ui/vault.mjs';
 import {createCardTable} from './ui/card.mjs';
 import {createSound} from './ui/sound.mjs';
+import {TIMING} from './timing.mjs';
 
 // The sealed forecast: illustrative-rules-02 (researchers' decision of 2026-12-17; see core/volta.mjs).
 // Its version is written into the record (prediction.version and the forecast_locked event).
 const PREDICTOR = forecastRules02;
 
-// One constant for every arm: the cue is a fixed-length, identical presentation (docs/02_Study.md).
-export const TIMING = Object.freeze({cueMs: 11000, guideDelayMs: 1200, cueFadeMs: 700, lookUpMs: 2400, settleMs: 450,
-  layerBeatMs: 800});
+// One constant for every arm and medium (app/timing.mjs); re-exported for the browser tests.
+export {TIMING};
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => {

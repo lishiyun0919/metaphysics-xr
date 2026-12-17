@@ -1,0 +1,3 @@
+three.js 0.187.0 (MIT, see LICENSE), copied unmodified from the npm package "three@0.187.0", build/three.module.js and build/three.core.js.
+Served locally by scripts/serve.py so the XR page loads no network script (CSP script-src 'self').
+No addons are vendored: controller and hand models from three/examples fetch assets from a CDN and are not used.

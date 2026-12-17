@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#110e0b">
+  <title>下一次抬头 · VR</title>
+  <link rel="stylesheet" href="/app/style.css">
+  <link rel="stylesheet" href="/app/xr.css">
+  <script type="module" src="/app/xr/main.mjs"></script>
+</head>
+<body>
+<div class="app xr-app" id="app" data-screen="entrance">
+  <main id="stage">
+    <!-- Before the headset: invitation, settings, enter VR -->
+    <section class="screen entrance" id="entrance" aria-labelledby="entrance-title">
+      <svg class="entrance-vault" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="currentColor" stroke-width=".7" vector-effect="non-scaling-stroke">
+          <rect x="10" y="10" width="380" height="380"/>
+          <rect x="28" y="28" width="344" height="344"/>
+          <path d="M200 28V372M28 200H372"/>
+          <path d="M28 28L372 372M372 28L28 372" opacity=".55"/>
+          <path d="M52 28A62 36 0 0 0 176 28M224 28A62 36 0 0 0 348 28M52 372A62 36 0 0 1 176 372M224 372A62 36 0 0 1 348 372"/>
+          <path d="M28 52A36 62 0 0 1 28 176M28 224A36 62 0 0 1 28 348M372 52A36 62 0 0 0 372 176M372 224A36 62 0 0 0 372 348"/>
+          <circle cx="200" cy="200" r="15"/><circle cx="200" cy="200" r="24"/><circle cx="200" cy="200" r="38" opacity=".6"/>
+          <rect x="28" y="28" width="24" height="24" opacity=".6"/><rect x="348" y="28" width="24" height="24" opacity=".6"/>
+          <rect x="28" y="348" width="24" height="24" opacity=".6"/><rect x="348" y="348" width="24" height="24" opacity=".6"/>
+        </g>
+      </svg>
+      <div class="entrance-body">
+        <p class="kicker" id="kicker"></p>
+        <h1 id="entrance-title" class="entrance-title"></h1>
+        <p class="invitation" id="invitation"></p>
+        <div class="prefs" role="group" aria-label="观看设置">
+          <label class="switch"><input type="checkbox" id="pref-sound"><span class="switch-track" aria-hidden="true"></span><span id="pref-sound-label"></span></label>
+          <label class="switch"><input type="checkbox" id="pref-motion"><span class="switch-track" aria-hidden="true"></span><span id="pref-motion-label"></span></label>
+          <p class="pref-note" id="voice-note" hidden></p>
+        </div>
+        <p class="xr-status" id="xr-status" role="status"></p>
+        <div class="xr-actions">
+          <button class="primary-btn" id="enter-vr" type="button" disabled></button>
+          <button class="text-btn" id="preview" type="button" hidden></button>
+        </div>
+        <p class="fineprint" id="fineprint"></p>
+      </div>
+    </section>
+
+    <!-- While in the headset, after an interruption, and after the last answer -->
+    <section class="screen xr-wait" id="wait" hidden aria-labelledby="wait-title">
+      <h2 class="xr-wait-title" id="wait-title" tabindex="-1"></h2>
+      <p class="xr-wait-body" id="wait-body"></p>
+      <div class="xr-actions" id="wait-actions">
+        <button class="primary-btn" id="resume" type="button" hidden></button>
+        <button class="text-btn" id="wait-restart" type="button" hidden></button>
+      </div>
+      <div class="after" id="after" hidden>
+        <p class="done-line" id="done-line" tabindex="-1"></p>
+        <p id="no-profile"></p>
+        <div class="reveal-actions">
+          <button class="ghost-btn" id="export" type="button"></button>
+          <button class="text-btn" id="again" type="button"></button>
+        </div>
+        <p id="export-note"></p>
+        <p id="export-status" role="status"></p>
+      </div>
+    </section>
+
+    <!-- Researcher link errors -->
+    <section class="screen error" id="error" hidden aria-labelledby="error-title">
+      <h1 id="error-title"></h1>
+      <p id="error-body"></p>
+      <p class="error-detail" id="error-detail"></p>
+    </section>
+  </main>
+
+  <!-- The rooms. In the headset this canvas is not shown on the page; in the researcher preview it fills it. -->
+  <canvas class="xr-canvas" id="xr-canvas" hidden></canvas>
+  <div class="preview-bar" id="preview-bar" hidden>
+    <p id="preview-note"></p>
+    <button class="text-btn" id="preview-exit" type="button"></button>
+  </div>
+
+  <dialog class="panel" id="restart" aria-labelledby="restart-title" aria-describedby="restart-body">
+    <h2 id="restart-title" tabindex="-1"></h2>
+    <p id="restart-body"></p>
+    <div class="panel-actions">
+      <button class="primary-btn" id="restart-yes" type="button"></button>
+      <button class="ghost-btn" id="restart-no" type="button"></button>
+    </div>
+  </dialog>
+
+  <div class="sr-only" id="announce" aria-live="polite" aria-atomic="true"></div>
+  <noscript><p class="noscript">这件作品需要启用 JavaScript，并通过 <code>python3 scripts/serve.py</code> 在本机打开。</p></noscript>
+</div>
+</body>
+</html>

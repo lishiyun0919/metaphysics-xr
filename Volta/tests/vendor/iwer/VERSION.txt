@@ -1,0 +1,2 @@
+IWER (Immersive Web Emulation Runtime) 2.9.2 by Meta (MIT, see LICENSE), copied unmodified from the npm package "iwer@2.9.2", build/iwer.min.js.
+Test-only: injected by tests/e2e/xr.e2e.mjs to emulate a Meta Quest 3 in headless Chromium. Never served to participants (scripts/serve.py serves app/, assets/ and core/ only).

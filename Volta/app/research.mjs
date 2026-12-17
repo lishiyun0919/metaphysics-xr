@@ -27,6 +27,8 @@ function renderLinks() {
   const {readable, opaque} = conditionLinks(c);
   $('readable').textContent = readable; $('readable').href = readable;
   $('opaque').textContent = opaque; $('opaque').href = opaque;
+  const xr = conditionLinks(c, '/xr').opaque;
+  $('opaque-xr').textContent = xr; $('opaque-xr').href = xr;
 }
 
 function renderQuick() {

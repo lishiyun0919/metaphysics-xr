@@ -1,7 +1,7 @@
 # VOLTA　下一次抬头
 ### Did You Predict My Curiosity, or Did You Create It?
 
-**Claude Code 交接包 · 2026 年 12 月 16 日 · v0.1**
+**Claude Code 交接包 · 2026 年 12 月 16 日 · v0.1**　｜　**2026 年 12 月 17 日：单人浏览器样机 volta-app-0.1.0 已完成，详见 HANDOFF.md 最新条目**
 
 导览先把人带向一个细节，随后又用这次选择预测他的兴趣。观众打开预测卡，重听那句提示，再决定是否让这次收藏影响下一次推荐。
 
@@ -22,7 +22,12 @@ node scripts/rehearse.mjs
 
 第一条验证状态约束、八幅素材、96 种布局与 4,608 条选择组合。第二条显示三种提示下相同一组脚本操作的规则输出。行为样例由程序指定，没有受试者。
 
-完成 app/index.html 后运行 `python3 scripts/serve.py`。本地服务仅公开 app、core 和 assets 的必要文件。开发过程建议保持私有。扫描预览只供本地核对，勿公开分发原包。
+浏览器样机：运行 `python3 scripts/serve.py`，打开 `http://127.0.0.1:8765/`。研究者用 `/?arm=STORY&layout=0` 这类链接复现条件，或打开不对参与者显示的 `/app/research.html`。本地服务仅公开 app、core 和 assets 的必要文件。开发过程建议保持私有。扫描预览只供本地核对，勿公开分发原包。
+
+```sh
+node --test tests/*.test.mjs          # 内核、条件码、预测接口，无需安装
+node --test tests/e2e/volta.e2e.mjs   # 浏览器端到端，需要 Playwright（见 HANDOFF.md）
+```
 
 ## 阅读顺序
 
@@ -34,6 +39,7 @@ node scripts/rehearse.mjs
 | 组别、假设、反例、模型比较与来源 | docs/02_Study.md |
 | 接口、指标、素材映射与验收清单 | docs/03_Engineering.md |
 | 可执行模块、脚本和测试 | core/、scripts/、tests/ |
+| 观众页面、研究者页面与界面截图 | app/、app/research.html、docs/screens/ |
 | 示意画与内部扫描预览 | assets/、reference/ |
 | 交付时版本校验 | SHA256SUMS.txt |
 

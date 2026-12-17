@@ -38,9 +38,14 @@ export function forecast({arm, layoutId, savedA, openedA}) {
     behavior:ranked(prior),
     context:ranked(prior.map((s,i)=>s+(B_IDS[i]===cueTarget ? 1.15 : 0)))});
 }
-export function createTrial({arm,layoutId,now=()=>performance.now()}) {
+// Predictor seam (app round 1). A future model replaces `predictor`; it is called exactly once, inside
+// seal(), with a frozen snapshot of first-room inputs only, so it cannot see any room-B action.
+// It must return {version, learned, behavior:{top,p}, context:{top,p}} with tops in B0..B3:
+// behavior = behaviour-only model (MB), context = behaviour + guide record (MBG). Default is unchanged.
+export function createTrial({arm,layoutId,now=()=>performance.now(),predictor=forecast}) {
   const layout=layoutFor(layoutId);
   if (!ARMS.includes(arm)) throw new TypeError('Use SPACE, BODY or STORY');
+  if (typeof predictor!=='function') throw new TypeError('predictor must be a function');
   const guide=LEAD+GUIDES[arm], start=now(), events=[], openedA=[];
   let phase='cue', savedA=null, savedB=null, prediction=null, permission=null, last=0;
   function expect(want) { if (phase!==want) throw new Error('Expected '+want+', got '+phase); }
@@ -63,9 +68,13 @@ export function createTrial({arm,layoutId,now=()=>performance.now()}) {
       log('inspect',{room:phase,tile,slot:layout[phase].indexOf(tile)});
     },
     seal(tile){
-      validate('A',tile);savedA=tile;
-      log('save',{room:'A',tile,slot:layout.A.indexOf(tile)});
-      prediction=forecast({arm,layoutId,savedA,openedA});
+      validate('A',tile);
+      // Compute first: a rejected predictor output leaves the trial untouched in room A.
+      const locked=freeze(predictor(Object.freeze({arm,layoutId,savedA:tile,openedA:Object.freeze([...openedA])})));
+      if(!locked || !B_IDS.includes(locked.behavior?.top) || !B_IDS.includes(locked.context?.top))
+        throw new TypeError('Predictor must return behavior.top and context.top in B0..B3');
+      savedA=tile;log('save',{room:'A',tile,slot:layout.A.indexOf(tile)});
+      prediction=locked;
       phase='sealed';log('forecast_locked',{ruleVersion:prediction.version});
     },
     enterB(){expect('sealed');phase='B';log('room_open',{room:'B'});},

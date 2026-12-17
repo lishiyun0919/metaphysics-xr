@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>VOLTA · 研究者入口</title>
+  <link rel="stylesheet" href="/app/research.css">
+  <script type="module" src="/app/research.mjs"></script>
+</head>
+<body>
+<header class="head">
+  <p class="warn">研究者页面 · 不要向参与者展示 · 本页所有数值都是机器走查，不是参与者数据</p>
+  <h1>VOLTA · 研究者入口</h1>
+  <p>参与者入口是 <code>/</code>。用下面的链接复现条件；页面加载后会把可读参数换成不透露组别的条件码 <code>?c=</code>。不带参数时，页面用 <code>crypto.getRandomValues</code> 抽取组别与布局，这只是演示抽签，不是平衡分配。</p>
+</header>
+
+<main>
+  <section aria-labelledby="links-h">
+    <h2 id="links-h">1 · 条件链接</h2>
+    <form id="cond" class="cond">
+      <label>组别 arm
+        <select id="arm"><option>SPACE</option><option>BODY</option><option selected>STORY</option></select>
+      </label>
+      <label>布局 layout（0–95）
+        <input id="layout" type="number" min="0" max="95" step="1" value="0" inputmode="numeric">
+      </label>
+      <label>卡片 card
+        <select id="card"><option value="threshold" selected>threshold · 门槛处显示封好的卡片</option><option value="deferred">deferred · 第二厅选择后才出现卡片</option></select>
+      </label>
+    </form>
+    <dl class="links">
+      <dt>可读链接</dt><dd><a id="readable" href="/"></a></dd>
+      <dt>条件码链接</dt><dd><a id="opaque" href="/"></a></dd>
+    </dl>
+    <h3>常用入口</h3>
+    <table class="quick" id="quick">
+      <thead><tr><th>用途</th><th>可读链接</th><th>条件码</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="layout-h">
+    <h2 id="layout-h">2 · 布局预览</h2>
+    <p class="note">两厅都按 左上、右上、左下、右下 排列。画格 ID 不等于屏幕位置，更不等于 Palazzo Poggi 实景坐标。</p>
+    <div class="rooms" id="rooms"></div>
+    <p id="cue-targets" class="note"></p>
+  </section>
+
+  <section aria-labelledby="rule-h">
+    <h2 id="rule-h">3 · 规则走查（illustrative-rules-01）</h2>
+    <p class="note">输入只含第一厅：留下的画与各画格的主动放大次数。三组共用同一组输入，便于比较“只看行为”与“加入导览内容”两条规则。softmax 值不是校准概率。</p>
+    <form id="walk" class="walk"></form>
+    <table class="result" id="result">
+      <thead><tr><th>组别</th><th>提示相符目标</th><th>behavior.top</th><th>context.top</th><th>context softmax（B0 · B1 · B2 · B3）</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="note" id="audit"></p>
+  </section>
+
+  <section aria-labelledby="export-h">
+    <h2 id="export-h">4 · 导出记录</h2>
+    <p class="note">参与者在结束后主动点击“导出本地演示记录”才会下载 JSON。字段：<code>version / mode:"demo" / assetVersion</code> 标记样机；<code>arm / guide / layoutId / layout</code> 记录条件；<code>savedA / savedB</code> 为最终确认；<code>prediction</code> 保存两条规则；<code>permission</code> 为推荐选择；<code>flags</code> 三个可重叠标签；<code>events</code> 为带递增 seq 和相对毫秒的事件；<code>app</code> 记录卡片模式、分配来源、条件码、提示时长与朗读状态。没有身份、设备指纹、眼动、身体姿态、连续指针轨迹或自由文本。</p>
+  </section>
+</main>
+</body>
+</html>

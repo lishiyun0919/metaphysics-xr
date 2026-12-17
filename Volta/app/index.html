@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#110e0b">
+  <title>下一次抬头</title>
+  <link rel="stylesheet" href="/app/style.css">
+  <script type="module" src="/app/main.mjs"></script>
+</head>
+<body>
+<div class="app" id="app" data-screen="entrance">
+
+  <header class="topbar" id="topbar" hidden>
+    <p class="room-mark"><span class="room-mark-rule" aria-hidden="true"></span><span id="room-mark-text"></span></p>
+    <button class="text-btn" id="menu-open" type="button" aria-haspopup="dialog">选项</button>
+  </header>
+
+  <main id="stage">
+    <!-- 0 · Entrance -->
+    <section class="screen entrance" id="entrance" aria-labelledby="entrance-title">
+      <svg class="entrance-vault" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="currentColor" stroke-width=".7" vector-effect="non-scaling-stroke">
+          <rect x="10" y="10" width="380" height="380"/>
+          <rect x="28" y="28" width="344" height="344"/>
+          <path d="M200 28V372M28 200H372"/>
+          <path d="M28 28L372 372M372 28L28 372" opacity=".55"/>
+          <path d="M52 28A62 36 0 0 0 176 28M224 28A62 36 0 0 0 348 28M52 372A62 36 0 0 1 176 372M224 372A62 36 0 0 1 348 372"/>
+          <path d="M28 52A36 62 0 0 1 28 176M28 224A36 62 0 0 1 28 348M372 52A36 62 0 0 0 372 176M372 224A36 62 0 0 0 372 348"/>
+          <circle cx="200" cy="200" r="15"/><circle cx="200" cy="200" r="24"/><circle cx="200" cy="200" r="38" opacity=".6"/>
+          <rect x="28" y="28" width="24" height="24" opacity=".6"/><rect x="348" y="28" width="24" height="24" opacity=".6"/>
+          <rect x="28" y="348" width="24" height="24" opacity=".6"/><rect x="348" y="348" width="24" height="24" opacity=".6"/>
+        </g>
+      </svg>
+      <div class="entrance-body">
+        <p class="kicker" id="kicker"></p>
+        <h1 id="entrance-title" class="entrance-title"></h1>
+        <p class="invitation" id="invitation"></p>
+        <div class="prefs" role="group" aria-label="观看设置">
+          <label class="switch"><input type="checkbox" id="pref-sound"><span class="switch-track" aria-hidden="true"></span><span id="pref-sound-label"></span></label>
+          <label class="switch"><input type="checkbox" id="pref-motion"><span class="switch-track" aria-hidden="true"></span><span id="pref-motion-label"></span></label>
+          <p class="pref-note" id="voice-note" hidden></p>
+        </div>
+        <button class="primary-btn" id="enter" type="button" disabled></button>
+        <p class="fineprint" id="fineprint"></p>
+      </div>
+    </section>
+
+    <!-- 1 · Rooms (A and B share one view; B pictures are painted only after enterB) -->
+    <section class="screen room" id="room" hidden aria-labelledby="room-title">
+      <h2 class="sr-only" id="room-title" tabindex="-1"></h2>
+      <div class="vault-wrap">
+        <div class="vault" id="vault" role="group" aria-label="拱顶上的四幅画"></div>
+      </div>
+      <div class="room-foot">
+        <div class="caption" id="caption" role="status" aria-live="polite"></div>
+        <div class="room-prompt" id="room-prompt" hidden>
+          <p class="hint" id="room-hint"></p>
+          <p class="question" id="room-question"></p>
+          <div class="room-actions">
+            <button class="ghost-btn" id="choose-toggle" type="button"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · Threshold -->
+    <section class="screen threshold" id="threshold" hidden aria-labelledby="threshold-title">
+      <div class="doorlight" aria-hidden="true"></div>
+      <div class="arch" id="threshold-arch"></div>
+      <h2 class="threshold-title" id="threshold-title" tabindex="-1"></h2>
+      <button class="primary-btn" id="threshold-go" type="button"></button>
+    </section>
+
+    <!-- 3 · Reveal: built only when the second-room choice is confirmed -->
+    <section class="screen reveal" id="reveal" hidden aria-labelledby="reveal-title"></section>
+
+    <!-- Researcher link errors -->
+    <section class="screen error" id="error" hidden aria-labelledby="error-title">
+      <h1 id="error-title"></h1>
+      <p id="error-body"></p>
+      <p class="error-detail" id="error-detail"></p>
+    </section>
+  </main>
+
+  <dialog class="zoom" id="zoom" aria-labelledby="zoom-title">
+    <h2 class="sr-only" id="zoom-title" tabindex="-1"></h2>
+    <div class="zoom-frame" id="zoom-frame"><span class="pic" id="zoom-pic"></span></div>
+    <div class="zoom-actions">
+      <button class="primary-btn" id="zoom-keep" type="button"></button>
+      <button class="ghost-btn" id="zoom-back" type="button"></button>
+    </div>
+  </dialog>
+
+  <dialog class="panel confirm" id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <div class="confirm-thumb"><span class="pic" id="confirm-pic"></span></div>
+    <h2 id="confirm-title" tabindex="-1"></h2>
+    <p id="confirm-body"></p>
+    <div class="panel-actions">
+      <button class="primary-btn" id="confirm-yes" type="button"></button>
+      <button class="ghost-btn" id="confirm-no" type="button"></button>
+    </div>
+  </dialog>
+
+  <dialog class="panel menu" id="menu" aria-labelledby="menu-title">
+    <h2 id="menu-title" tabindex="-1"></h2>
+    <label class="switch"><input type="checkbox" id="menu-sound"><span class="switch-track" aria-hidden="true"></span><span>声音</span></label>
+    <p class="pref-note" id="menu-voice-note" hidden></p>
+    <label class="switch"><input type="checkbox" id="menu-motion"><span class="switch-track" aria-hidden="true"></span><span>减少动态效果</span></label>
+    <div class="panel-actions">
+      <button class="ghost-btn" id="menu-restart" type="button"></button>
+      <button class="text-btn" id="menu-close" type="button"></button>
+    </div>
+  </dialog>
+
+  <dialog class="panel" id="restart" aria-labelledby="restart-title" aria-describedby="restart-body">
+    <h2 id="restart-title" tabindex="-1"></h2>
+    <p id="restart-body"></p>
+    <div class="panel-actions">
+      <button class="primary-btn" id="restart-yes" type="button"></button>
+      <button class="ghost-btn" id="restart-no" type="button"></button>
+    </div>
+  </dialog>
+
+  <dialog class="panel basis" id="basis" aria-labelledby="basis-title"></dialog>
+
+  <div class="sr-only" id="announce" aria-live="polite" aria-atomic="true"></div>
+  <noscript><p class="noscript">这件作品需要启用 JavaScript，并通过 <code>python3 scripts/serve.py</code> 在本机打开。</p></noscript>
+</div>
+</body>
+</html>

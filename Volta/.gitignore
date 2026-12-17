@@ -1,0 +1,19 @@
+# Internal review only. Do not send project files outside the team without approval.
+reference/*
+exports/
+records/
+data/
+models/
+private/
+.env*
+node_modules/
+__pycache__/
+.DS_Store
+*.log
+*.zip
+*.mp4
+*.glb
+*.gltf
+*.usdz
+*.fbx
+*.ply

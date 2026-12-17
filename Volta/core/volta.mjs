@@ -1,0 +1,95 @@
+// Offline logic for a SOLO design rehearsal. No learned parameters, no participant database.
+import { ARMS, ASSET_VERSION, GUIDES, LEAD } from './stimuli.mjs';
+export const VERSION = 'volta-0.1.0';
+export const B_IDS = Object.freeze(['B0','B1','B2','B3']);
+const allOrders = xs => xs.length === 0 ? [[]] :
+  xs.flatMap(x => allOrders(xs.filter(y => y!==x)).map(rest => [x,...rest]));
+const orders = allOrders(B_IDS);
+function freeze(o) {
+  if (o && typeof o==='object' && !Object.isFrozen(o)) {
+    Object.values(o).forEach(freeze);
+    Object.freeze(o);
+  }
+  return o;
+}
+export function layoutFor(layoutId) {
+  if (!Number.isInteger(layoutId) || layoutId<0 || layoutId>=96) throw new RangeError('layoutId 0..95');
+  const anchor = Math.floor(layoutId/24);
+  const a = Array.from({length:4}, (_,i) => 'A'+((4+i-anchor)%4));
+  return freeze({A:a, B:[...orders[layoutId%24]]});
+}
+function ranked(scores) {
+  const values = scores.map(s => Math.exp(s-Math.max(...scores)));
+  const total = values.reduce((x,y)=>x+y,0);
+  return {top: B_IDS[scores.indexOf(Math.max(...scores))],
+          p: Object.fromEntries(B_IDS.map((x,i)=>[x,values[i]/total]))};
+}
+// Handcrafted, uncalibrated illustration only. Inputs deliberately omit ALL room-B actions.
+export function forecast({arm, layoutId, savedA, openedA}) {
+  const l = layoutFor(layoutId);
+  if (!ARMS.includes(arm) || !l.A.includes(savedA) || !Array.isArray(openedA) ||
+      !openedA.every(x=>l.A.includes(x))) throw new TypeError('Invalid first-room inputs');
+  const prior = B_IDS.map(b => {
+    const a = l.A[l.B.indexOf(b)];
+    return (a===savedA ? 1 : 0) + 0.6*openedA.filter(x=>x===a).length/Math.max(1,openedA.length);
+  });
+  const cueTarget = {SPACE:l.B[l.A.indexOf('A0')],BODY:'B1',STORY:'B2'}[arm];
+  return freeze({version:'illustrative-rules-01', learned:false, cueTarget,
+    behavior:ranked(prior),
+    context:ranked(prior.map((s,i)=>s+(B_IDS[i]===cueTarget ? 1.15 : 0)))});
+}
+export function createTrial({arm,layoutId,now=()=>performance.now()}) {
+  const layout=layoutFor(layoutId);
+  if (!ARMS.includes(arm)) throw new TypeError('Use SPACE, BODY or STORY');
+  const guide=LEAD+GUIDES[arm], start=now(), events=[], openedA=[];
+  let phase='cue', savedA=null, savedB=null, prediction=null, permission=null, last=0;
+  function expect(want) { if (phase!==want) throw new Error('Expected '+want+', got '+phase); }
+  function log(kind, fields={}) {
+    last=Math.max(last,Math.round(now()-start));
+    events.push(freeze({seq:events.length+1, ms:last, kind,...fields}));
+  }
+  function validate(room,tile) {
+    expect(room);
+    if(!layout[room].includes(tile)) throw new RangeError('Wrong room or unknown tile');
+  }
+  log('cue_shown',{arm,anchorSlot:layout.A.indexOf('A0')});
+  return Object.freeze({
+    get phase(){return phase}, get layout(){return layout}, get guide(){return guide},
+    startA(){expect('cue');phase='A';log('room_open',{room:'A'});},
+    inspect(tile){
+      if(phase!=='A' && phase!=='B') throw new Error('Not exploring');
+      validate(phase,tile);
+      if(phase==='A') openedA.push(tile);
+      log('inspect',{room:phase,tile,slot:layout[phase].indexOf(tile)});
+    },
+    seal(tile){
+      validate('A',tile);savedA=tile;
+      log('save',{room:'A',tile,slot:layout.A.indexOf(tile)});
+      prediction=forecast({arm,layoutId,savedA,openedA});
+      phase='sealed';log('forecast_locked',{ruleVersion:prediction.version});
+    },
+    enterB(){expect('sealed');phase='B';log('room_open',{room:'B'});},
+    chooseB(tile){
+      validate('B',tile);savedB=tile;phase='chosen';
+      log('save',{room:'B',tile,slot:layout.B.indexOf(tile)});
+    },
+    reveal(){
+      expect('chosen');phase='reveal';log('forecast_shown');
+      return freeze({savedA,savedB,prediction});
+    },
+    showGuide(){expect('reveal');phase='decision';log('guide_shown');return guide;},
+    decide(choice){
+      expect('decision');
+      if(!['allow','decline','later'].includes(choice)) throw new RangeError('Invalid decision');
+      permission=choice;phase='done';log('choice_use',{permission});
+    },
+    exportDemo(){
+      expect('done');
+      return freeze({version:VERSION,mode:'demo',assetVersion:ASSET_VERSION,
+        arm,guide,layoutId,layout,savedA,savedB,prediction,permission,
+        flags:{sameAnchorSlot:layout.B.indexOf(savedB)===layout.A.indexOf('A0'),
+               pose:savedB==='B1',veil:savedB==='B2'},
+        events:[...events]});
+    }
+  });
+}

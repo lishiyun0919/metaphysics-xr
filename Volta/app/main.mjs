@@ -7,7 +7,7 @@
 import {createTrial, layoutFor, forecastRules02} from '../core/volta.mjs';
 import {LEAD, GUIDES, CHOICE, SLOTS} from '../core/stimuli.mjs';
 import {parseCondition, encodeCondition} from './condition.mjs';
-import {UI, BASIS, TILE, APP_VERSION, COPY_VERSION, phrase} from './copy.mjs';
+import {UI, BASIS, TILE, APP_VERSION, COPY_VERSION, phrase, splitPhrases} from './copy.mjs';
 import {createAtlasScene} from './scene/atlas.mjs';
 import {createVaultView} from './ui/vault.mjs';
 import {createCardTable} from './ui/card.mjs';
@@ -28,6 +28,18 @@ const el = (tag, cls, text) => {
   if (text !== undefined && text !== null) n.textContent = text;
   return n;
 };
+// Sets a reveal line phrase by phrase (see splitPhrases); textContent stays exactly the copy string. A trailing
+// question (UI.guessAsk) starts its own line.
+function setLine(line, text, ask = '') {
+  const pieces = s => splitPhrases(s).map(p => el('span', 'phrase', p));
+  const body = ask && text.endsWith(ask) ? text.slice(0, -ask.length) : text;
+  line.replaceChildren(...pieces(body));
+  if (ask) {
+    const q = el('span', 'reveal-ask');
+    q.append(...pieces(ask));
+    line.append(q);
+  }
+}
 const fmt = ms => {
   const s = Math.max(0, Math.round(ms / 1000));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -315,7 +327,8 @@ function startReveal() {
   const title = el('h2', 'reveal-title sr-only', UI.revealMark);
   title.id = 'reveal-title';
   title.tabIndex = -1;
-  const line = el('p', 'reveal-line', UI.revealAsk);
+  const line = el('p', 'reveal-line');
+  setLine(line, UI.revealAsk);
   line.id = 'reveal-line';
   line.tabIndex = -1;
   line.setAttribute('aria-live', 'polite');
@@ -376,7 +389,7 @@ function advanceCard() {
     S.card.open().then(() => {
       if (run !== S.run || !S.card) return;    // restarted while the card was opening
       S.card.showMine({savedA: S.savedA, savedB: S.savedB});
-      line.textContent = UI.mineLine(TILE[S.savedA].title, TILE[S.savedB].title);
+      setLine(line, UI.mineLine(TILE[S.savedA].title, TILE[S.savedB].title));
       sub.textContent = '';
       sub.hidden = true;
       next.textContent = UI.nextGuess;
@@ -387,7 +400,7 @@ function advanceCard() {
     S.reveal = S.trial.reveal();               // first and only read of the sealed forecast
     const top = S.reveal.prediction.context.top;
     S.card.showGuess({top, meta: UI.guessMeta(fmt(S.tSeal), fmt(S.tChoose))});
-    line.textContent = top === S.savedB ? UI.hit : UI.miss(phrase(top), phrase(S.savedB));
+    setLine(line, top === S.savedB ? UI.hit(phrase(top)) : UI.miss(phrase(top), phrase(S.savedB)), UI.guessAsk);
     next.textContent = UI.nextSaid;
     S.cardStage = 'guess';
     beat(next);
@@ -395,7 +408,7 @@ function advanceCard() {
     S.trial.showGuide();
     const slot = S.layout.A.indexOf('A0');
     S.card.showSaid({lead: LEAD, guide: GUIDES[S.condition.arm], slot});
-    line.textContent = UI.saidLine(SLOTS[slot]);
+    setLine(line, UI.saidLine(SLOTS[slot]));
     $('card-next').parentElement.hidden = true;
     $('layer-bar').hidden = false;
     $('layer-help').hidden = false;

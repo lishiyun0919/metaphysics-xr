@@ -1,7 +1,7 @@
 # VOLTA　下一次抬头
 ### Did You Predict My Curiosity, or Did You Create It?
 
-**Claude Code 交接包 · 2026 年 12 月 16 日 · v0.1**　｜　**2026 年 12 月 17 日：单人浏览器样机 volta-app-0.2.0，卡片封存规则为 illustrative-rules-02，详见 HANDOFF.md 最新条目**
+**Claude Code 交接包 · 2026 年 12 月 16 日 · v0.1**　｜　**2026 年 12 月 17 日：单人浏览器样机 volta-app-0.3.0：卡片封存规则为 illustrative-rules-02，揭晓时猜中与落空用同一句中性提问，详见 HANDOFF.md 最新条目**
 
 导览先把人带向一个细节，随后又用这次选择预测他的兴趣。观众打开预测卡，重听那句提示，再决定是否让这次收藏影响下一次推荐。
 

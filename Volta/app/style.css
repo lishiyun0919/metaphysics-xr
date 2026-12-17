@@ -377,6 +377,10 @@ dialog::backdrop { background: rgba(8, 6, 4, .8); }
 .reveal-title { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 13px; letter-spacing: .4em; color: var(--paper-faint); }
 .reveal-title:focus, .reveal-line:focus { outline: none; }
 .reveal-line { margin: 0; font-family: var(--serif); font-size: clamp(18px, .9vw + 11px, 23px); line-height: 1.8; letter-spacing: .03em; color: var(--paper); }
+/* Lines break between phrases (see setLine in main.mjs), never inside one; a phrase longer than the column still
+   wraps inside. The question after the guess starts its own line. */
+.reveal-line .phrase { display: inline-block; max-width: 100%; }
+.reveal-ask { display: block; }
 .reveal-sub { margin: 0; font-size: 14px; line-height: 1.85; color: var(--paper-dim); }
 .reveal-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .layer-bar { display: flex; flex-wrap: wrap; gap: 8px; }

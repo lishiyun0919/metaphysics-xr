@@ -16,7 +16,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {forecast, forecastRules02, layoutFor} from '../../core/volta.mjs';
 import {LEAD, GUIDES, CHOICE, TILES, ARMS, SLOTS, atlasStyle} from '../../core/stimuli.mjs';
-import {UI, APP_VERSION} from '../../app/copy.mjs';
+import {UI, APP_VERSION, phrase, splitPhrases} from '../../app/copy.mjs';
 import {encodeCondition} from '../../app/condition.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -163,7 +163,7 @@ async function overflowX(page) { return page.evaluate(() => document.documentEle
 async function visibleText(page) { return page.evaluate(() => `${document.body.innerText}\n${document.title}\n${location.href}`); }
 async function assertNoForecastInDom(page, where) {
   const html = await page.evaluate(() => document.documentElement.outerHTML);
-  for (const needle of ['sheet--guess', 'guess-head', 'is-guess', '系统的猜测 ·', UI.hit, '卡片里是']) {
+  for (const needle of ['sheet--guess', 'guess-head', 'is-guess', '系统的猜测 ·', splitPhrases(UI.guessAsk)[0], '卡片里是']) {
     assert.ok(!html.includes(needle), `${where}: forecast trace "${needle}" in the DOM before it is revealed`);
   }
 }
@@ -255,7 +255,7 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
       assert.equal(await page.textContent('#reveal-line'), UI.mineLine(TITLE.A0, TITLE.B2));
       await shot(page, 'desktop-08-mine');
       await v.nextLayer();
-      assert.equal(await page.textContent('#reveal-line'), UI.hit);
+      assert.equal(await page.textContent('#reveal-line'), UI.hit(phrase('B2')));
       assert.match(await page.textContent('.guess-head'), new RegExp(`「${TITLE.B2}」`));
       await shot(page, 'desktop-09-guess');
       await v.nextLayer();
@@ -324,7 +324,7 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
       await s.v.keepDirect(layoutFor(0).B.indexOf('B2'));
       await s.v.unseal();
       await s.v.nextLayer();
-      assert.equal(await s.page.textContent('#reveal-line'), UI.hit);
+      assert.equal(await s.page.textContent('#reveal-line'), UI.hit(phrase('B2')));
       await s.v.nextLayer();
       await s.v.tick(500);
       await s.v.decide('allow');
@@ -373,7 +373,7 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
       await b.v.keepDirect(layoutFor(0).B.indexOf('B1'));
       await b.v.unseal();
       await b.v.nextLayer();
-      assert.equal(await b.page.textContent('#reveal-line'), UI.hit);
+      assert.equal(await b.page.textContent('#reveal-line'), UI.hit(phrase('B1')));
       await b.v.nextLayer();
       await b.v.tick(500);
       await b.v.decide('decline');
@@ -402,7 +402,7 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
       await s.v.keepDirect(L.B.indexOf('B1'));
       await s.v.unseal();
       await s.v.nextLayer();
-      assert.equal(await s.page.textContent('#reveal-line'), UI.hit);
+      assert.equal(await s.page.textContent('#reveal-line'), UI.hit(phrase('B1')));
       await s.v.nextLayer();
       await s.v.tick(500);
       await s.v.decide('allow');

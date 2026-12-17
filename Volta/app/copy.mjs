@@ -3,8 +3,8 @@
 // Nothing in this file may name an arm, a hypothesis, a probability or the paper title.
 import {TILES, SLOTS} from '../core/stimuli.mjs';
 
-export const APP_VERSION = 'volta-app-0.2.0';     // 0.2.0: sealed forecast uses illustrative-rules-02
-export const COPY_VERSION = 'copy-zh-02';         // 02: the basis panel explains the rule actually used
+export const APP_VERSION = 'volta-app-0.3.0';     // 0.2.0: sealed forecast uses illustrative-rules-02; 0.3.0: one reveal question
+export const COPY_VERSION = 'copy-zh-03';         // 02: basis panel explains the rule used; 03: same neutral question after hit and miss
 
 export const TILE = Object.freeze(Object.fromEntries(TILES.map(t => [t.id, t])));
 export const slotName = slot => SLOTS[slot];
@@ -14,6 +14,17 @@ const PHRASE = Object.freeze({
   B0: '沉思的人', B1: '拉绳的人', B2: '递出白纱的画', B3: '抵达宫殿的画'
 });
 export const phrase = id => PHRASE[id] ?? `「${TILE[id].title}」`;
+
+// Reveal lines may wrap only after a comma, semicolon, colon, full stop or question mark, never inside a phrase
+// (Chinese text can otherwise break between any two characters). The pieces join back to the exact string.
+const PHRASE_RE = /[^，；：。？]*[，；：。？]|[^，；：。？]+$/g;
+export const splitPhrases = text => text.match(PHRASE_RE) ?? [];
+
+// The question after the guess layer is the same whether or not the card matched (researchers' decision,
+// 2026-12-17). copy-zh-02 asked a matched visitor about the guide's sentence and an unmatched one about their
+// own reason; under rules-02 a match means the visitor followed the cue, so the two groups were steered toward
+// different readings right before the permission choice (RQ3). The statements stay factual and parallel.
+const GUESS_ASK = '看到这个猜测，你想到了什么？';
 
 export const UI = Object.freeze({
   kicker: '设计样机 · AI 示意画 · 仅在本机运行',
@@ -50,8 +61,9 @@ export const UI = Object.freeze({
   layerName: {mine: '我留下的画', guess: '系统的猜测', said: '我听过的话'},
   mineLine: (a, b) => `第一厅，你留下了「${a}」；第二厅，你留下了「${b}」。`,
   nextGuess: '翻开下一层：系统的猜测',
-  hit: '这次，我们选中了同一幅。还记得进来时听到的那句话吗？',
-  miss: (guess, mine) => `卡片里是${guess}，你留下了${mine}。哪一点让你停下来？`,
+  guessAsk: GUESS_ASK,
+  hit: guess => `卡片里是${guess}，你留下的也是这一幅。${GUESS_ASK}`,
+  miss: (guess, mine) => `卡片里是${guess}，你留下了${mine}。${GUESS_ASK}`,
   nextSaid: '翻开最后一层：我听过的话',
   saidLine: slot => `这是第一厅里你听到的话。它指向${slot}那一格。`,
   layerHelp: '三层可以随意叠合或移开：拖动卡片，轻点它，或用下面的按钮。',

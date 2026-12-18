@@ -114,6 +114,12 @@ class Driver {
 }
 
 // Quest 3 controllers or hands: point the right one at the target's centre, then trigger or pinch.
+// The same view of the vault from the eyes: every compartment within 0.05° of the reference elevation.
+function sameView(got, want, what) {
+  assert.equal(got.length, 4, `${what}: four compartments`);
+  got.forEach((x, i) => assert.ok(Math.abs(x - want[i]) < 0.05, `${what}: cell-${i} at ${x.toFixed(2)}°, expected ${want[i].toFixed(2)}°`));
+}
+
 class Headset extends Driver {
   constructor(page, {hands}) { super(page); this.hands = hands; }
   async aim(id) {
@@ -139,6 +145,19 @@ class Headset extends Driver {
       : window.__iwer.controllers.right.updateButtonValue('trigger', v), [v, this.hands]);
     await set(1); await this.frames(this.hands ? 6 : 3);
     await set(0); await this.frames(this.hands ? 6 : 3);
+  }
+  // Elevation (degrees) of the four compartments, cell-0 to cell-3, as seen from the emulated eyes.
+  elevations() {
+    return this.page.evaluate(() => {
+      const h = window.__iwer.position;
+      return window.__voltaXR.targets().filter(t => /^cell-\d$/.test(t.id)).sort((a, b) => a.id.localeCompare(b.id))
+        .map(({pos: p}) => Math.atan2(p[1] - h.y, Math.hypot(p[0] - h.x, p[2] - h.z)) * 180 / Math.PI);
+    });
+  }
+  // A posture change: the visitor's eyes move to this height (metres above the floor).
+  async eyeHeight(y) {
+    await this.page.evaluate(y => { const p = window.__iwer.position; p.set(p.x, y, p.z); }, y);
+    await this.frames(4);
   }
   // Turn the emulated head (degrees; yaw > 0 turns left, as a counter-clockwise turn about +y).
   async look(pitch, yaw = 0) {
@@ -357,7 +376,7 @@ describe('VOLTA VR page on an emulated Meta Quest 3 (browser end to end)', {skip
     } finally { await s.close(); }
   });
 
-  test('hands · BODY · layout 24 · card after room B: leaving mid-cue pauses the clock, coming back continues; interruptions are noted', {timeout: 300000}, async () => {
+  test('hands · BODY · layout 24 · card after room B: leaving mid-cue pauses the clock, coming back continues; sitting down or standing up re-places the room at the eyes; interruptions are noted', {timeout: 300000}, async () => {
     const s = await open('xr?arm=BODY&layout=24&card=deferred', {hands: true});
     const {page, v} = s;
     try {
@@ -369,6 +388,9 @@ describe('VOLTA VR page on an emulated Meta Quest 3 (browser end to end)', {skip
       assert.deepEqual(pointers.map(p => `${p.kind}/${p.handedness}`).sort(), ['hand/left', 'hand/right']);
       await v.press('start-go');                                   // a pinch
       await v.phase('cue', 15000);
+      // Standing (the emulator's eyes at 1.6 m): upper compartments at 48.4°, lower at 30.3° above the eyes.
+      const standing = await v.elevations();
+      sameView(standing, [48.4, 48.4, 30.34, 30.34], 'standing');
       await page.waitForTimeout(1500);
 
       // The headset's system menu ends the session in the middle of the cue.
@@ -380,15 +402,26 @@ describe('VOLTA VR page on an emulated Meta Quest 3 (browser end to end)', {skip
       await page.waitForTimeout(12500);
       assert.equal((await v.state()).phase, 'cue');
 
+      // The visitor sits down before coming back (seated fallback): the room is placed again at the new eye height.
+      await v.eyeHeight(1.15);
       await page.click('#resume');
       await v.until(() => window.__voltaXR.state().mode === 'xr');
       await v.phase('A', 20000);
+      sameView(await v.elevations(), standing, 'seated, after coming back');
       // The system menu opens over the rooms for a moment (the session stays, the view is blurred).
       await page.evaluate(() => window.__iwer.updateVisibilityState('visible-blurred'));
       await v.frames(4);
       await page.evaluate(() => window.__iwer.updateVisibilityState('visible'));
       await v.frames(4);
       assert.deepEqual((await v.state()).interruptions, [{phase: 'cue', kind: 'session-ended'}, {phase: 'A', kind: 'visible-blurred'}]);
+      // Standing up inside VR leaves the vault lower than intended until the room is recentered (a long press
+      // of the Meta button), which places it at the eyes again. Recentering is not an interruption.
+      await v.eyeHeight(1.6);
+      assert.ok((await v.elevations())[0] < standing[0] - 3, 'without recentering the vault sits lower');
+      await page.evaluate(() => window.__iwer.recenter());
+      await v.frames(6);
+      sameView(await v.elevations(), standing, 'standing again, recentered');
+      assert.equal((await v.state()).interruptions.length, 2);
 
       await v.press('choose-toggle');
       await v.press(`cell-${L.A.indexOf('A0')}`);

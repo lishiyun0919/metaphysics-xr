@@ -1,7 +1,7 @@
 # VOLTA　下一次抬头
 ### Did You Predict My Curiosity, or Did You Create It?
 
-**Claude Code 交接包 · 2026 年 12 月 16 日 · v0.1**　｜　**2026 年 12 月 17 日：单人浏览器样机 volta-app-0.3.0（封存 illustrative-rules-02，揭晓时同一句中性提问），以及供 Meta Quest 3 测试的 VR 版 volta-xr-0.1.0，详见 HANDOFF.md 最新条目**
+**Claude Code 交接包 · 2026 年 12 月 16 日 · v0.1**　｜　**2026 年 12 月 17 日：单人浏览器样机 volta-app-0.3.0（封存 illustrative-rules-02，揭晓时同一句中性提问），以及供 Meta Quest 3 试用的 VR 版 volta-xr-0.1.0（12 月 18 日定为独立试点），详见 HANDOFF.md 最新条目**
 
 导览先把人带向一个细节，随后又用这次选择预测他的兴趣。观众打开预测卡，重听那句提示，再决定是否让这次收藏影响下一次推荐。
 
@@ -24,7 +24,7 @@ node scripts/rehearse.mjs
 
 浏览器样机：运行 `python3 scripts/serve.py`，打开 `http://127.0.0.1:8765/`。研究者用 `/?arm=STORY&layout=0` 这类链接复现条件，或打开不对参与者显示的 `/app/research.html`。本地服务仅公开 app、core 和 assets 的必要文件。开发过程建议保持私有。扫描预览只供本地核对，勿公开分发原包。
 
-VR 版（Meta Quest 3）：同一服务的 `/xr`，条件码与浏览器页相同（`/xr?c=…`）。头显只能在 https 或本机 localhost 下进入 VR：用 USB 时在电脑上运行 `adb reverse tcp:8765 tcp:8765`，再在 Quest 浏览器打开 `http://localhost:8765/xr`；或在可信 Wi-Fi 中运行 `python3 scripts/serve.py --lan --https`。步骤见 HANDOFF.md 的“Quest 3 测试”。两种媒介的记录分别标注，不能合并。
+VR 版（Meta Quest 3）：同一服务的 `/xr`，条件码与浏览器页相同（`/xr?c=…`）。头显只能在 https 或本机 localhost 下进入 VR：用 USB 时在电脑上运行 `adb reverse tcp:8765 tcp:8765`，再在 Quest 浏览器打开 `http://localhost:8765/xr`；或在可信 Wi-Fi 中运行 `python3 scripts/serve.py --lan --https`。步骤见 HANDOFF.md 的“Quest 3 测试”。VR 版是独立试点：两种媒介的记录分别标注，不合并分析。
 
 ```sh
 node --test tests/*.test.mjs          # 内核、条件码、预测接口、VR 几何与记录，无需安装

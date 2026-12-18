@@ -30,6 +30,9 @@ VR 版（Meta Quest 3）：同一服务的 `/xr`，条件码与浏览器页相�
 node --test tests/*.test.mjs          # 内核、条件码、预测接口、VR 几何与记录，无需安装
 node --test tests/e2e/volta.e2e.mjs   # 浏览器端到端，需要 Playwright（见 HANDOFF.md）
 node --test tests/e2e/xr.e2e.mjs      # VR 页端到端，在模拟的 Quest 3 上运行（同上）
+node scripts/check-record.mjs 记录.json  # 单独检查一份导出记录（浏览器页或 VR 页），输出只给研究者看
+python3 scripts/quest.py open 7VD     # Quest 3 用 USB 连接时：打开 VR 页并记录帧率（Windows 用 py）
+python3 scripts/quest.py pull         # 取回头显里最新的导出记录并检查
 ```
 
 ## 阅读顺序

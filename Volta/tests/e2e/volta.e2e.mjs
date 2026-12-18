@@ -18,6 +18,7 @@ import {forecast, forecastRules02, layoutFor} from '../../core/volta.mjs';
 import {LEAD, GUIDES, CHOICE, TILES, ARMS, SLOTS, atlasStyle} from '../../core/stimuli.mjs';
 import {UI, APP_VERSION, phrase, splitPhrases} from '../../app/copy.mjs';
 import {encodeCondition} from '../../app/condition.mjs';
+import {checkRecord as standalone} from '../../scripts/check-record.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(import.meta.url);
@@ -140,7 +141,10 @@ class Visit {
   }
   async exportRecord() {
     const [dl] = await Promise.all([this.page.waitForEvent('download'), this.act('#export')]);
-    return {name: dl.suggestedFilename(), record: JSON.parse(await readFile(await dl.path(), 'utf8'))};
+    const record = JSON.parse(await readFile(await dl.path(), 'utf8'));
+    // The standalone checker (scripts/check-record.mjs) accepts what the page really exports.
+    assert.deepEqual(standalone(record).checks.filter(c => !c.ok), []);
+    return {name: dl.suggestedFilename(), record};
   }
 }
 
@@ -505,6 +509,7 @@ describe('VOLTA participant page (browser end to end)', {skip: SKIP}, () => {
       await page.waitForTimeout(500);
       assert.equal(s.downloads.length, 1, 'a double click exports one file');
       const record = JSON.parse(await readFile(await dl.path(), 'utf8'));
+      assert.deepEqual(standalone(record).checks.filter(c => !c.ok), []);
       assert.equal(count(record, 'cue_shown'), 1);
       assert.equal(count(record, 'save', {room: 'A'}), 1);
       assert.equal(count(record, 'save', {room: 'B'}), 1);

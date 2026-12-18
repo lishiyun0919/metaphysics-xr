@@ -10,6 +10,8 @@
 | `core/volta.mjs` | 试次状态、预测、匿名演示日志 | 本地可核查的规则。没有模型权重、服务端锁或长期存储 |
 | `tests/core.test.mjs` | Node 内置测试，包含所有 4,608 条组合路径 | 代码覆盖与科研样本无关 |
 | `scripts/rehearse.mjs` | 打印三组固定的机器走查 | 运行结果不得作为人类数据 |
+| `scripts/check-record.mjs` | 单独检查导出记录：演示标记、条件码、冻结脚本、先封存后揭晓的顺序、由第一厅复算预测、提示时长、无身体或设备数据 | 输出写出预测和选择，只给研究者看；端到端测试对每份导出都运行它 |
+| `scripts/quest.py` | Quest 3 用 USB 连接时的电脑端：启动服务、adb reverse、在头显浏览器打开 /xr、记录 VrApi 帧率；取回导出并检查 | 只做电脑这一侧，仍需有人戴头显；文件留在 exports/quest/（被 git 忽略）；尚未在真机上运行 |
 | `scripts/serve.py` | 默认仅在 127.0.0.1 服务 app、assets、core 目录；`/` 为浏览器页，`/xr` 为 VR 页。`--lan --https` 供同一网络中的 Quest 3 使用（2026-12-17 起） | 脚本和样式独立文件，不依赖 CDN。`--lan` 只在可信网络中临时使用；证书写入已忽略的 private/ |
 
 `atlasStyle(id)` 传给正方形元素的 style 即可。八幅图按 A0 持布、A1 风袋、A2 洞口、A3 白马、B0 沉思、B1 拉绳、B2 白纱、B3 王宫排列。图块内部留约 1% 画框遮盖接缝。不要把坐标槽位固定等同于内容 ID。显示文本通过 textContent 设置。
@@ -96,6 +98,7 @@ const record=trial.exportDemo();  // 仅点击导出后才下载
 
 **连接头显**　WebXR 只在安全上下文中运行：https，或头显本机的 http://localhost。
 - 优先：USB 连接，`python3 scripts/serve.py` 后在电脑上运行 `adb reverse tcp:8765 tcp:8765`，在 Quest 浏览器打开 `http://localhost:8765/xr`。数据不经过网络。
+- 同样的步骤可以交给 `python3 scripts/quest.py open [条件码]`：它在需要时启动服务，设置 adb reverse，用 `am start` 在 Quest 浏览器中打开 /xr，并读取 `adb logcat -s VrApi` 的帧率行（约每秒一行），按 Ctrl+C 后给出摘要并存为 `exports/quest/fps-*.csv`。`python3 scripts/quest.py pull` 从 `/sdcard/Download/` 取回最新的 `volta-xr-demo-*.json` 并运行 `scripts/check-record.mjs`。这些 adb 行为只在模拟的 adb 上验证过：下载位置和 VrApi 日志以真机为准；没有帧率日志时改用 OVR Metrics Tool。
 - 同一 Wi-Fi：`python3 scripts/serve.py --lan --https`，用 openssl 生成自签名证书（30 天，写入 private/），在 Quest 浏览器打开终端显示的 `https://<电脑地址>:8765/xr` 并接受一次证书警告。同一网络中的其他设备也能打开该页，只在可信网络中临时使用。
 
 **测试**　`node --test tests/xr-layout.test.mjs tests/xr-record.test.mjs`（几何、记录、文案）；`node --test tests/e2e/xr.e2e.mjs`（Playwright + Chromium + SwiftShader，IWER 模拟 Quest 3 的头部、两只手柄或两只手）。模拟器中的通过不代表真机上的清晰度、帧率、舒适度和追踪表现。

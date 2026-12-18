@@ -21,6 +21,7 @@ import {forecastRules02, layoutFor} from '../../core/volta.mjs';
 import {LEAD, GUIDES} from '../../core/stimuli.mjs';
 import {UI, XR_UI, TILE, phrase} from '../../app/copy.mjs';
 import {encodeCondition} from '../../app/condition.mjs';
+import {checkRecord as standalone} from '../../scripts/check-record.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(import.meta.url);
@@ -194,6 +195,8 @@ async function exportRecord(page) {
 }
 
 function checkRecord(rec, {arm, layoutId, card, savedA, openedA, savedB, permission}) {
+  // The standalone checker for records pulled from a headset accepts what the page really exports.
+  assert.deepEqual(standalone(rec).checks.filter(c => !c.ok), []);
   assert.equal(rec.mode, 'demo');
   assert.equal(rec.arm, arm);
   assert.equal(rec.layoutId, layoutId);
@@ -402,7 +405,7 @@ describe('VOLTA VR page on an emulated Meta Quest 3 (browser end to end)', {skip
       await page.waitForTimeout(12500);
       assert.equal((await v.state()).phase, 'cue');
 
-      // The visitor sits down before coming back (seated fallback): the room is placed again at the new eye height.
+      // A posture change while out of VR (here the visitor sits down): coming back places the room again at the new eye height.
       await v.eyeHeight(1.15);
       await page.click('#resume');
       await v.until(() => window.__voltaXR.state().mode === 'xr');

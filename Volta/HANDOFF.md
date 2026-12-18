@@ -1,5 +1,42 @@
 # 交接日志
 
+## 2026-12-18（六）· 推送到 GitHub；从克隆副本重跑全部测试
+
+**一句话**　你同意推送（“推上去，然后现在测试”）。分支 `claude/quirky-dirac-wk38s3` 已推送到 `lishiyun0919/metaphysics-xr`。之后我从 GitHub 重新克隆了一份，在克隆副本里跑了全部自动测试，全部通过。真机这一轮仍然没有跑。
+
+### 推送
+
+- 这个仓库是公开的，推送后任何人都能看到分支里的文件。`.gitignore` 排除的内容没有推送：reference/、exports/、records/、data/、models/、private/、zip 和视频。
+- 推送前，我在全部 11 个提交里替换了交接日志中的两处个人信息：两台电脑的名称，以及 Mac 上的本机路径。改成了“Windows PC 和 MacBook”和“项目文件夹”。改动只涉及这两行，提交说明没变，但所有提交的编号都变了，最新的是 `0f5d584`。交接日志里没有引用提交编号，所以不受影响。
+- 较早条目里“没有推送，因为这个仓库目前是公开的”一句，按当时的情况保留。
+
+### 测试（在 GitHub 的克隆副本里，2026-12-18）
+
+- `node --test tests/*.test.mjs`：43/43 通过。
+- `node scripts/rehearse.mjs`：输出与上一轮逐字节相同。
+- `node --test tests/e2e/volta.e2e.mjs`：18/18 通过（76 秒）。
+- `node --test tests/e2e/xr.e2e.mjs`：5/5 通过（123 秒），在模拟的 Quest 3 上运行。
+- `python3 scripts/quest.py --help` 能运行。`node scripts/check-record.mjs` 不带文件时提示用法，退出码为 2，与设计一致。
+- **没有测试**　真机上的一切：清晰度、帧率、舒适度、手部追踪、重新居中、下载路径。`quest.py` 也没有接过真的头显。
+
+### 真机为什么还没跑
+
+- 两台电脑的 Remote Control 列表里仍然只有 Downloads，而且都没有开放给云端会话。这个会话还是连不到连着头显的 PC。
+
+### 在连着头显的 PC 上从 GitHub 取代码测试（Windows）
+
+1. `git clone -b claude/quirky-dirac-wk38s3 https://github.com/lishiyun0919/metaphysics-xr`
+2. `cd metaphysics-xr/Volta`
+3. `py scripts/quest.py open 7VD`。观众坐好、戴上头显，按“进入 VR”，走完一轮；离开 VR 后在页面上按“导出”。回到终端按 Ctrl+C。
+4. `py scripts/quest.py pull`，查看检查结果。然后换 `DVQ` 和 `9BB` 各跑一轮。
+
+需要 Python 3、Node 和 adb。头显要开启开发者模式，第一次连接时在头显里允许 USB 调试。以后更新代码用 `git pull`，不必再解压 zip。
+
+### 给下一位协作者
+
+- 收到真机导出的 JSON 和帧率 CSV 后，先用 `node scripts/check-record.mjs` 检查，再对照 2026-12-17（四）的真机检查清单逐项记录。
+- 以后推送前，先用 git grep 查一遍姓名、邮箱、电脑名称和本机路径。
+
 ## 2026-12-18（五）· 研究问题的重构提案（等导师意见；代码和 docs/02 都没改）
 
 **一句话**　你提出把核心问题从“AI 猜得准不准”推进到“AI 的引导可能塑造了观众的行为，它该怎么理解这些行为、要不要继续干预”，并起草了三个递进的研究问题。本轮按你的要求写成给导师的口语化消息。草稿只在对话里，没有放进仓库。在导师回复、你作出决定之前，不改 docs/02 和代码。
